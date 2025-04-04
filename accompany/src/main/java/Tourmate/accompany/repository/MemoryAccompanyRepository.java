@@ -42,6 +42,10 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
                 .collect(Collectors.toList());
     }
 
+    public void delete(Accompany accompany) {
+        store.remove(accompany.getId());
+    }
+
     @Override
     public List<Accompany> findAll(){
         return new ArrayList<>(store.values());
