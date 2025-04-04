@@ -11,11 +11,6 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
     private static long sequence = 0L;
 
     @Override
-    public Optional<Accompany> findById(Long id){
-        return Optional.ofNullable(store.get(id));
-    }
-
-    @Override
     public Accompany save(Accompany accompany){
         accompany.setId(++sequence);
         store.put(accompany.getId(), accompany);
@@ -23,8 +18,16 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
     }
 
     @Override
+    public Optional<Accompany> findById(Long id){
+        return Optional.ofNullable(store.get(id));
+    }
+
+    @Override
+    //유사도에 따른 검색 업데이트 필요함
     public Optional<Accompany> searchByTitle(String title){
-        return accompany;
+        return store.values().stream()
+                .filter(accompany -> accompany.getTitle().equals(title))
+                .findAny();
     }
 
     @Override
