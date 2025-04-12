@@ -29,10 +29,14 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
 
     @Override
     //유사도에 따른 검색 업데이트 필요함
-    public Optional<Accompany> searchByTitle(String title){
+    public List<Accompany> searchByTitle(String title){
         return store.values().stream()
-                .filter(accompany -> accompany.getTitle().equals(title))
-                .findAny();
+                .filter(accompany -> accompany.getTitle().contains(title))
+                .collect(Collectors.toList());
+    }
+
+    public static boolean hasIntersection(List<String> list1, List<String> list2) {
+        return list1.stream().anyMatch(list2::contains);
     }
 
     @Override
@@ -43,8 +47,8 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
                 .filter(accompany -> startDate == null || !accompany.getTravelEndDate().isBefore(startDate)) // 여행 종료일이 시작일보다 뒤에 있어야 함
                 .filter(accompany -> endDate == null || !accompany.getTravelStartDate().isAfter(endDate)) // 여행 시작일이 종료일보다 앞에 있어야 함
                 .filter(accompany -> gender == null || gender.isEmpty() || accompany.getGender().equals(gender)) //성별 필터링
-                .filter(accompany -> ageRange == null || ageRange.isEmpty() || accompany.getAgeRange().equals(ageRange)) //나이 필터링(중복선택가능)
-                .filter(accompany -> category == null || category.isEmpty() || accompany.getCategory().equals(category)) //카테고리 필터링(중복선택가능)
+                .filter(accompany -> ageRange == null || ageRange.isEmpty() || hasIntersection(accompany.getAgeRange(), ageRange)) //나이 필터링(중복선택가능)
+                .filter(accompany -> category == null || category.isEmpty() || hasIntersection(accompany.getCategory(), category)) //카테고리 필터링(중복선택가능)
                 .collect(Collectors.toList());
     }
 

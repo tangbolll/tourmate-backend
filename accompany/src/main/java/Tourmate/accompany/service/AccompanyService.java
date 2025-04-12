@@ -20,7 +20,7 @@ public class AccompanyService {
     // 동행 상태 : 내가 신청 했던 이력 있는 모든 동행
     public Optional<Accompany> state(Long userId){
         return accompanyRepository.findByUserId(userId);
-    }state
+    }
 
 
     // 동행 피드 : 모든 동행 표시
@@ -30,9 +30,8 @@ public class AccompanyService {
 
 
     // 검색 : 동일한것만 리턴
-    public Accompany searchAccompany(String title){
-        return accompanyRepository.searchByTitle(title)
-                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
+    public List<Accompany> searchAccompany(String title){
+        return accompanyRepository.searchByTitle(title);
 
     }
 
@@ -77,4 +76,4 @@ public class AccompanyService {
         accompanyRepository.delete(target);
 
     }
-    }
+}
