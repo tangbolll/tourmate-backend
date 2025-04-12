@@ -23,6 +23,11 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
     }
 
     @Override
+    public Optional<Accompany> findByUserId(Long id){
+        return Optional.ofNullable(store.get(id));
+    }
+
+    @Override
     //유사도에 따른 검색 업데이트 필요함
     public Optional<Accompany> searchByTitle(String title){
         return store.values().stream()

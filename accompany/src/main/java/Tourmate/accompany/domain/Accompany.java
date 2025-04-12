@@ -25,6 +25,7 @@ public class Accompany {
     private List<String> category;
     private List<String> tags;
     private List<String> member;
+    private List<String> applyMember;
 
     private LocalDateTime createdAt; // 자동 설정
     private String createdBy;
@@ -172,12 +173,32 @@ public class Accompany {
         this.tags = tags;
     }
 
+    public List<String> getMember() {
+        return member;
+    }
+
+    public void setMember(List<String> member) {
+        this.member = member;
+    }
+
+    public List<String> getApplyMember() {
+        return applyMember;
+    }
+
+    public void setApplyMember(List<String> applyMember) {
+        this.applyMember = applyMember;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
     public String getCreatedBy() {
         return createdBy;
+    }
+
+    public Long getViews() {
+        return views;
     }
 }
 
