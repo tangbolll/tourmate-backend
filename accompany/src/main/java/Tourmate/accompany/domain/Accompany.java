@@ -3,9 +3,11 @@ package Tourmate.accompany.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import jakarta.persistence.*;
 
 public class Accompany {
     private Long id;
+    private Long userId;
 
     private String title;
     private String location;
@@ -24,7 +26,8 @@ public class Accompany {
 
     private List<String> category;
     private List<String> tags;
-    private List<String> member;
+    private List<Long> member;
+    private List<Long> applyMember;
 
     private LocalDateTime createdAt; // 자동 설정
     private String createdBy;
@@ -41,7 +44,7 @@ public class Accompany {
                      LocalDate recruitmentStartDate, LocalDate recruitmentEndDate,
                      String description, List<String> images, String gender,
                      List<String> ageRange, List<String> category, List<String> tags,
-                     List<String> member, String createdBy) {
+                     List<Long> member, String createdBy) {
         this.title = title;
         this.location = location;
         this.meetingPoint = meetingPoint;
@@ -66,6 +69,14 @@ public class Accompany {
 
     public void setId(Long id){
         this.id = id;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public String getTitle() {
@@ -172,6 +183,22 @@ public class Accompany {
         this.tags = tags;
     }
 
+    public List<Long> getMember() {
+        return member;
+    }
+
+    public void setMember(List<Long> member) {
+        this.member = member;
+    }
+
+    public List<Long> getApplyMember() {
+        return applyMember;
+    }
+
+    public void setApplyMember(List<Long> applyMember) {
+        this.applyMember = applyMember;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -179,5 +206,11 @@ public class Accompany {
     public String getCreatedBy() {
         return createdBy;
     }
-}
 
+    public void increaseViews() {
+        this.views++;
+    }
+    public Long getViews() {
+        return views;
+    }
+}
