@@ -18,7 +18,7 @@ public class AccompanyService {
 
     // 동행 홈 화면
     // 동행 상태 : 내가 신청 했던 이력 있는 모든 동행
-    public Optional<Accompany> state(Long userId){
+    public List<Accompany> state(Long userId){
         return accompanyRepository.findByUserId(userId);
     }
 
@@ -76,4 +76,7 @@ public class AccompanyService {
         accompanyRepository.delete(target);
 
     }
+
+    // 동행 채팅방
+
 }

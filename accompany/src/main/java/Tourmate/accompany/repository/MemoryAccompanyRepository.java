@@ -23,8 +23,11 @@ public class MemoryAccompanyRepository implements AccompanyRepository {
     }
 
     @Override
-    public Optional<Accompany> findByUserId(Long id){
-        return Optional.ofNullable(store.get(id));
+    public List<Accompany> findByUserId(Long userId){
+        return store.values().stream()
+                .filter(a -> (a.getMember() != null && a.getMember().contains(userId)) ||
+                        (a.getApplyMember() != null && a.getApplyMember().contains(userId)))
+                .collect(Collectors.toList());
     }
 
     @Override
