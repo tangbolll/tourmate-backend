@@ -5,15 +5,23 @@ import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.dto.ChatRoomResponse;
 import Tourmate.accompany.repository.AccompanyRepository;
 import Tourmate.accompany.repository.ChatRoomRepository;
+import org.springframework.stereotype.Service;
 
+import java.util.List;
+
+@Service
 public class ChatRoomService {
     private final ChatRoomRepository chatRoomRepository;
-    private final AccompanyRepository accompanyRepository;
-    public ChatRoomService(ChatRoomRepository chatRoomRepository,
-                               AccompanyRepository accompanyRepository) {
+
+    public ChatRoomService(ChatRoomRepository chatRoomRepository) {
         this.chatRoomRepository = chatRoomRepository;
-        this.accompanyRepository = accompanyRepository;
+    }
+    public List<ChatRoom> getAllChatRooms(){
+        return chatRoomRepository.findAll();
     }
 
+    public ChatRoom save(ChatRoom chatRoom) {
+        return chatRoomRepository.save(chatRoom);
+    }
 
 }

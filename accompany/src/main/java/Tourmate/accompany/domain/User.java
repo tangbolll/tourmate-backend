@@ -1,40 +1,57 @@
 package Tourmate.accompany.domain;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Setter
+@Getter
+@Entity
 public class User {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long userId;
-    private String name;
+
+    @Column(unique = true)
+    private String nickname;
+
+    private String password;
+    private String firstname;
+    private String lastname;
     private String gender;
+    private LocalDateTime registarationDate;
     private Long age;
 
-    public Long getUserId() {
-        return userId;
-    }
+    @ElementCollection
+    private List<String> preference;
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
+    //관계 나중에 설정
+    // 동행 모집(호스트)
+    @OneToMany(mappedBy = "host")
+    private List<Accompany> accompanies;
 
-    public String getName() {
-        return name;
-    }
+    //accompany participants
+    @ManyToMany
+    @JoinTable(
+            name = "participant_accompany",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "accompany_id")
+    )
+    private List<Accompany> accompanyList = new ArrayList<>();
 
-    public void setName(String name) {
-        this.name = name;
-    }
 
-    public String getGender() {
-        return gender;
-    }
+    //chatroom participants
+    @ManyToMany
+    @JoinTable(
+            name = "participant_chat",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "chatroom_id")
+    )
+    private List<ChatRoom> chatRoomList = new ArrayList<>();
 
-    public void setGender(String gender) {
-        this.gender = gender;
-    }
-
-    public Long getAge() {
-        return age;
-    }
-
-    public void setAge(Long age) {
-        this.age = age;
-    }
+    @OneToMany(mappedBy = "sender")
+    private List<ChatMessage> messages = new ArrayList<>();
 }

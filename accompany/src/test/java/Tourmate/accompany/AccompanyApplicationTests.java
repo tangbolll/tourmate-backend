@@ -1,32 +1,41 @@
 package Tourmate.accompany;
 
-import Tourmate.accompany.repository.MemoryAccompanyRepository;
+import Tourmate.accompany.domain.User;
+import Tourmate.accompany.repository.AccompanyRepository;
+import Tourmate.accompany.repository.UserRepository;
 import Tourmate.accompany.service.AccompanyService;
+import Tourmate.accompany.service.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
-class AccompanyApplicationTests {
+@Transactional
+public class AccompanyApplicationTests {
 
-
-	AccompanyService accompanyService;
-	MemoryAccompanyRepository accompanyRepository;
-
-	@BeforeEach
-	public void beforeEach(){
-		accompanyRepository = new MemoryAccompanyRepository();
-		accompanyService = new AccompanyService(accompanyRepository);
-	}
-
-	@AfterEach
-	public void afterEach(){
-		accompanyRepository.clearStore();
-	}
+	@Autowired
+	private UserService userService;
+	@Autowired
+	private UserRepository userRepository;
 
 	@Test
-	void contextLoads() {
+	void saveUserTest() {
+		// given
+		User user = new User();
+		user.setNickname("testUser1");
+		user.setPassword("password");
+
+		// when
+		User savedUser = userService.saveUser(user);
+
+		// then
+		assertThat(savedUser.getUserId()).isNotNull();
+		assertThat(userRepository.findById(savedUser.getUserId())).isPresent();
 	}
 
 }

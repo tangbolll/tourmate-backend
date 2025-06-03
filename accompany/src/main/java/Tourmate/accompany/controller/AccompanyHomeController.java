@@ -7,10 +7,7 @@ import Tourmate.accompany.service.AccompanyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -22,17 +19,14 @@ public class AccompanyHomeController {
     public AccompanyHomeController(AccompanyService accompanyService){
         this.accompanyService = accompanyService;
     }
-    //동행 홈
-    @GetMapping("/home")
-    public AccompanyHomeResponse getHomeData(@RequestParam Long userId) {
-        List<Accompany> myAccompanies = accompanyService.state(userId);
-        List<Accompany> feed = accompanyService.showFeed();
-        return new AccompanyHomeResponse(myAccompanies, feed);
+
+    @GetMapping
+    public List<Accompany> getAllAccompanies() {
+        return accompanyService.getAllAccompanies();
     }
 
-    //동행 상세 페이지
-    @GetMapping("/detail")
-    public AccompanyDetailResponse getDetail(@RequestParam Long id){
-        return accompanyService.getAccompanyById(id);
+    @PostMapping
+    public Accompany createAccompany(@RequestBody Accompany accompany) {
+        return accompanyService.save(accompany);
     }
 }

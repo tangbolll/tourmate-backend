@@ -2,34 +2,27 @@ package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.repository.UserRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
 
+@Service
 public class UserService {
     private final UserRepository userRepository;
     public UserService(UserRepository userRepository){
         this.userRepository = userRepository;
     }
-    //회원가입
-    public Long join(User user){
-        validateDuplicateUser(user);
-        userRepository.save(user);
-        return user.getUserId();
-    }
 
-    private void validateDuplicateUser(User user){
-        userRepository.findByName(user.getName())
-                .ifPresent(u -> {
-                    throw new IllegalStateException("이미 존재하는 사용자이름입니다.");
-                });
+    public User getUser(Long id) {
+        return userRepository.findById(id).orElse(null);
     }
-
-    //전체 회원 조회
-    public List<User> findUsers(){
+    public List<User> getAllUsers() {
         return userRepository.findAll();
     }
-    public Optional<User> findOne(Long userId){
-        return userRepository.findById(userId);
+
+    public User saveUser(User user) {
+        return userRepository.save(user);
     }
+
 }
