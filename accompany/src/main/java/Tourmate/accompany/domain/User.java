@@ -43,6 +43,16 @@ public class User {
     private List<Accompany> accompanyList = new ArrayList<>();
 
 
+    //accompany applicant
+    @ManyToMany
+    @JoinTable(
+            name = "applicant_accompany",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "accompany_id")
+    )
+    private List<Accompany> applyList = new ArrayList<>();
+
+
     //chatroom participants
     @ManyToMany
     @JoinTable(

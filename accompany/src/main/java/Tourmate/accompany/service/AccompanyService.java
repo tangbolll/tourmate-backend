@@ -2,20 +2,29 @@ package Tourmate.accompany.service;
 
 import Tourmate.accompany.controller.AccompanyHomeController;
 import Tourmate.accompany.domain.Accompany;
+import Tourmate.accompany.domain.ChatRoom;
+import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.AccompanyCreateRequest;
 import Tourmate.accompany.repository.AccompanyRepository;
 //import Tourmate.accompany.repository.MemoryAccompanyRepository;
+import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import javax.swing.text.html.Option;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class AccompanyService {
     private final AccompanyRepository accompanyRepository;
-    public AccompanyService(AccompanyRepository accompanyRepository) {
+    private final UserRepository userRepository;
+
+    public AccompanyService(AccompanyRepository accompanyRepository, UserRepository userRepository) {
         this.accompanyRepository = accompanyRepository;
+        this.userRepository = userRepository;
     }
 
     public List<Accompany> getAllAccompanies() {
@@ -25,4 +34,173 @@ public class AccompanyService {
     public Accompany save(Accompany accompany){
         return accompanyRepository.save(accompany);
     }
+
+    // 동행 제목으로 검색
+    public List<Accompany> searchByKeyword(String keyword) {
+        return accompanyRepository.findByTitleLike(keyword);
+    }
+
+    // 동행 필터링
+
+    public static boolean hasIntersection(List<String> list1, List<String> list2) {
+        return list1.stream().anyMatch(list2::contains);
+    }
+
+    public List<Accompany> filterAccompanyLocation(List<Accompany> list, String location) {
+        return list.stream()
+                .filter(accompany -> accompany.getLocation().equals(location))
+                .collect(Collectors.toList());
+    }
+    public List<Accompany> filterAccompanyDate(List<Accompany> list, LocalDate startDate, LocalDate endDate) {
+        return list.stream()
+                .filter(accompany -> !accompany.getTripEndDate().isBefore(startDate))
+                .filter(accompany -> !accompany.getTripEndDate().isAfter(endDate))
+                .collect(Collectors.toList());
+    }
+    public List<Accompany> filterAccompanyGender(List<Accompany> list, String gender) {
+        return list.stream()
+                .filter(accompany -> accompany.getGender().equals(gender))
+                .collect(Collectors.toList());
+    }
+
+    public List<Accompany> filterAccompanyAgerange(List<Accompany> list, List<String> ageRange) {
+        return list.stream()
+                .filter(accompany -> hasIntersection(accompany.getAgeGroup(), ageRange))
+                .collect(Collectors.toList());
+    }
+
+    public List<Accompany> filterAccompanyCategory(List<Accompany> list, List<String> category) {
+        return list.stream()
+                .filter(accompany -> hasIntersection(accompany.getCategory(), category))
+                .collect(Collectors.toList());
+    }
+
+    public List<Accompany> filterAccompany(String location, LocalDate startDate, LocalDate endDate, String gender, List<String> ageRange, List<String> category) {
+        List<Accompany> list = accompanyRepository.findAll();
+        if (location != null) {
+            list = filterAccompanyLocation(list, location);
+        }
+        if (startDate != null) {
+            list = filterAccompanyDate(list, startDate, endDate);
+        }
+        if (gender != null) {
+            list = filterAccompanyGender(list, gender);
+        }
+        if (!ageRange.isEmpty()) {
+            list = filterAccompanyAgerange(list, ageRange);
+        }
+        if (!category.isEmpty()) {
+            list = filterAccompanyCategory(list, category);
+        }
+
+        return list;
+    }
+
+    // 내가 만든 동행
+    public List<Accompany> findByCreatedUserId(Long id) {
+        Optional<User> userOpt = userRepository.findById(id);
+        if (userOpt.isPresent()) {
+            User host = userOpt.get();
+            return accompanyRepository.findByHost(host);
+        } else {
+            // 없을 때의 처리 (예: 빈 리스트 반환)
+            return Collections.emptyList();
+        }
+
+    }
+
+    // 내가 참여중인 동행
+    public List<Accompany> findParticipatingAccompanies(Long userId) {
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            return user.getAccompanyList();
+        } else {
+            return Collections.emptyList();
+        }
+    }
+
+    // 내가 신청한 동행
+    public List<Accompany> findApplyingAccompanies(Long userId) {
+        Optional<User> userOpt = userRepository.findById(userId);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            return user.getApplyList();
+        } else {
+            return Collections.emptyList();
+        }
+    }
+
+
+    // 특정 동행 세부화면
+    public Optional<Accompany> getAccompanyById(Long id) {
+        return accompanyRepository.findById(id);
+    }
+
+    // 동행 수정
+    public Accompany updateAccompany(Long id, Accompany updated) {
+        Accompany existing = accompanyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
+
+        // 필요한 필드만 업데이트
+        existing.setTitle(updated.getTitle());
+        existing.setLocation(updated.getLocation());
+        existing.setTripStartDate(updated.getTripStartDate());
+        existing.setTripEndDate(updated.getTripEndDate());
+        existing.setRecStartDate(updated.getRecStartDate());
+        existing.setRecEndDate(updated.getRecEndDate());
+        existing.setIntro(updated.getIntro());
+        existing.setImageUrl(updated.getImageUrl());
+        existing.setGender(updated.getGender());
+        existing.setAgeGroup(updated.getAgeGroup());
+        existing.setCategory(updated.getCategory());
+        existing.setUpdateDate(updated.getUpdateDate());
+
+        return existing;
+    }
+
+    // 동행 삭제
+    public void deleteAccompany(Long id){
+        Accompany target = accompanyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
+
+        accompanyRepository.delete(target);
+
+    }
+
+    // 동행 생성
+    public Accompany createAccompany(AccompanyCreateRequest request) {
+        Accompany accompany = new Accompany();
+        //accompany.setHost(userRepository.findById(request.getUserId()));
+        accompany.setHost(
+                userRepository.findById(request.getUserId())
+                        .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."))
+        );
+        accompany.setTitle(request.getTitle());
+        accompany.setLocation(request.getLocation());
+        accompany.setMeetPlace(request.getMeetingPoint());
+        accompany.setTripStartDate(request.getTravelStartDate());
+        accompany.setTripEndDate(request.getTravelEndDate());
+        accompany.setRecStartDate(request.getRecruitmentStartDate());
+        accompany.setRecEndDate(request.getRecruitmentEndDate());
+        accompany.setIntro(request.getDescription());
+
+        //수정필요
+        accompany.setImageUrl(request.getImageUrl());
+
+        accompany.setGender(request.getGender());
+        accompany.setAgeGroup(request.getAgeRange());
+        accompany.setCategory(request.getCategory());
+        accompany.setTag(request.getTag());
+        accompany.setMaxRecruit(request.getMaxParticipants());
+
+
+        // 채팅방 연결
+        ChatRoom chatRoom = new ChatRoom();
+        accompany.setChatRoom(chatRoom);
+
+        return accompanyRepository.save(accompany);
+
+    }
+
 }

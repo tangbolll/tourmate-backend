@@ -27,4 +27,7 @@ public class ChatRoom {
     @ManyToMany(mappedBy = "chatRoomList")
     private List<User> users = new ArrayList<>();
 
+    //Accompany
+    @OneToOne(mappedBy = "chatRoom")
+    private Accompany accompany;
 }

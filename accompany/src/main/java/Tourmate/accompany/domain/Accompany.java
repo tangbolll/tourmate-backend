@@ -20,17 +20,19 @@ public class Accompany {
     private String gender;
 
 
-    private int maxRecruit;
+    private long maxRecruit;
 
 
     private String meetPlace;
     private LocalDateTime postDate;
-    private int views;
+    private LocalDateTime updateDate;
+    private long views;
     private LocalDate recStartDate;
     private LocalDate recEndDate;
     private LocalDate tripStartDate;
     private LocalDate tripEndDate;
     private String intro;
+
 
 
     @ElementCollection
@@ -45,6 +47,9 @@ public class Accompany {
     @ElementCollection
     private List<String> category;
 
+    @ElementCollection
+    private List<String> tag;
+
     //관계 나중에 설정
 
     //host
@@ -56,6 +61,12 @@ public class Accompany {
     //participants
     @ManyToMany(mappedBy = "accompanyList")
     private List<User> participants = new ArrayList<>();
+
+
+    //applicant
+    @ManyToMany(mappedBy = "applyList")
+    private List<User> applicants = new ArrayList<>();
+
 
     @OneToOne
     @JoinColumn(name = "chatroom_id")
