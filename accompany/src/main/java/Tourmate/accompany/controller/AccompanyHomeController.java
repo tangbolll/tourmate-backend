@@ -1,32 +1,80 @@
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.Accompany;
-import Tourmate.accompany.dto.AccompanyDetailResponse;
-import Tourmate.accompany.dto.AccompanyHomeResponse;
+import Tourmate.accompany.domain.ChatRoom;
+import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.AccompanyService;
+import Tourmate.accompany.service.ChatRoomService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/accompany")
 public class AccompanyHomeController {
+
     private final AccompanyService accompanyService;
+    private final ChatRoomService chatRoomService;
 
-    public AccompanyHomeController(AccompanyService accompanyService){
+    // 생성자
+    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService) {
         this.accompanyService = accompanyService;
+        this.chatRoomService = chatRoomService;
     }
 
-    @GetMapping
-    public List<Accompany> getAllAccompanies() {
-        return accompanyService.getAllAccompanies();
+    // 동행 홈
+    @GetMapping("/home")
+    public AccompanyHomeResponse getHomeData(@RequestParam Long userId) {
+        List<Accompany> myAccompanies = accompanyService.findApplyingAccompanies(userId);
+        List<Accompany> feed = accompanyService.getAllAccompanies();
+        return new AccompanyHomeResponse(myAccompanies, feed);
+    }
+    // 내가 만든 동행 (예외처리 나중에)
+    @GetMapping("/my/{userId}")
+    public List<Accompany> getMyAccompanies(@PathVariable Long userId) {
+        return accompanyService.findByCreatedUserId(userId);
     }
 
-    @PostMapping
-    public Accompany createAccompany(@RequestBody Accompany accompany) {
-        return accompanyService.save(accompany);
+    // 동행 상세
+    @GetMapping("/{accompanyId}")
+    public Optional<Accompany> getAccompanyDetail(@PathVariable Long accompanyId) {
+        return accompanyService.getAccompanyById(accompanyId);
     }
+    // 동행 생성
+    @PostMapping("/create")
+    public Accompany createAccompany(@RequestBody AccompanyCreateRequest request) {
+        Accompany newaccompany = accompanyService.createAccompany(request);
+        return newaccompany;
+    }
+    // 동행 마감
+
+    //
+     /*
+    // 동행 채팅룸
+    @GetMapping("/{accompanyId}/chatroom")
+    public ChatRoomResponse getChatRoom(@PathVariable Long accompanyId) {
+        return chatRoomService.getChatRoomByAccompanyId(accompanyId);
+    }
+    // 메시지 전송
+    @PostMapping("/chatroom/{roomId}/message")
+    public void sendMessage(@PathVariable Long roomId, @RequestBody ChatMessageRequest request) {
+        chatRoomService.sendMessage(roomId, request);
+    }
+    // 메시지 조회
+    @GetMapping("/chatroom/{roomId}/messages")
+    public List<ChatMessageResponse> getMessages(@PathVariable Long roomId) {
+        return chatRoomService.getMessages(roomId);
+    }
+    // 내가 속한 채팅방
+    @GetMapping("/my-chatrooms")
+    public Optional<ChatRoom> getMyChatRooms(@RequestParam Long userId) {
+        return chatRoomService.getChatRoomsForUser(userId);
+    }
+
+      */
 }
