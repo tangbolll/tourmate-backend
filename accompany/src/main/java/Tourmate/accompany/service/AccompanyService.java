@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import javax.swing.text.html.Option;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -171,11 +172,27 @@ public class AccompanyService {
     // 동행 생성
     public Accompany createAccompany(AccompanyCreateRequest request) {
         Accompany accompany = new Accompany();
-        //accompany.setHost(userRepository.findById(request.getUserId()));
-        accompany.setHost(
-                userRepository.findById(request.getUserId())
-                        .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."))
-        );
+        // # 백엔드 원래 코드
+        // accompany.setHost(userRepository.findById(request.getUserId()));
+        // accompany.setHost(
+        //         userRepository.findById(request.getUserId())
+        //                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."))
+        // );
+
+        // 유저없이 test 할 때 쓴 코드
+        // accompany.setHost(null); // 임시로 null 설정
+
+        // 사용자 처리
+        User host = userRepository.findById(request.getUserId())
+            .orElseGet(() -> {
+                User newUser = new User();
+                newUser.setNickname("사용자" + request.getUserId());
+                newUser.setGender("ALL");
+                newUser.setRegistarationDate(LocalDateTime.now());
+                return userRepository.save(newUser);
+            });
+        
+        accompany.setHost(host);
         accompany.setTitle(request.getTitle());
         accompany.setLocation(request.getLocation());
         accompany.setMeetPlace(request.getMeetingPoint());
@@ -195,9 +212,9 @@ public class AccompanyService {
         accompany.setMaxRecruit(request.getMaxParticipants());
 
 
-        // 채팅방 연결
-        ChatRoom chatRoom = new ChatRoom();
-        accompany.setChatRoom(chatRoom);
+        // // 채팅방 연결
+        // ChatRoom chatRoom = new ChatRoom();
+        // accompany.setChatRoom(chatRoom);
 
         return accompanyRepository.save(accompany);
 
