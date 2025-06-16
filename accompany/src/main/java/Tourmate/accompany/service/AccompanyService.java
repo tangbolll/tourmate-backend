@@ -211,6 +211,10 @@ public class AccompanyService {
         accompany.setTag(request.getTag());
         accompany.setMaxRecruit(request.getMaxParticipants());
 
+        accompany.setPostDate(LocalDateTime.now());
+        accompany.setUpdateDate(LocalDateTime.now());
+        accompany.setViews(0);
+
 
         // // 채팅방 연결
         // ChatRoom chatRoom = new ChatRoom();
