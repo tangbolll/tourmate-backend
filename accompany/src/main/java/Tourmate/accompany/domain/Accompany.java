@@ -5,8 +5,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
-
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -58,7 +56,6 @@ public class Accompany {
     //host
     @ManyToOne
     @JoinColumn(name = "host_id")
-    @JsonBackReference
     private User host;
 
 
