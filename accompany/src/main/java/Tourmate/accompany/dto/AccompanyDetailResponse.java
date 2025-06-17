@@ -1,5 +1,8 @@
 package Tourmate.accompany.dto;
 
+import Tourmate.accompany.domain.Accompany;
+import Tourmate.accompany.domain.User;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -9,83 +12,56 @@ public class AccompanyDetailResponse {
     private Long userId;
     private String title;
     private String location;
-    private String meetingPoint; // 변수명 통일
+    private String meetPlace; // 변수명 통일
 
-    private LocalDate travelStartDate;
-    private LocalDate travelEndDate;
+    private LocalDate tripStartDate;
+    private LocalDate tripEndDate;
 
-    private LocalDate recruitmentStartDate;
-    private LocalDate recruitmentEndDate;
+    private LocalDate recStartDate;
+    private LocalDate recEndDate;
 
-    private String description;
-    private List<String> images;
+    private String intro;
+    private List<String> imageUrl;
     private String gender;
-    private List<String> ageRange;
+    private List<String> ageGroup;
 
     private List<String> category;
-    private List<String> tags;
-    private List<Long> member;
-    private List<Long> applyMember;
+    private List<String> tag;
+    private List<User> member;
+    private List<User> applyMember;
     private long currentParticipants;
-    private long maxParticipants;
+    private long maxRecruit;
     private boolean liked;
 
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private LocalDateTime postDate;
+    private LocalDateTime updateDate;
     private Long views = 0L;
-    private Long comment;
+    private List<String> comment;
 
-    public AccompanyDetailResponse(
-            Long id,
-            Long userId,
-            String title,
-            String location,
-            String meetingPoint,
-            LocalDate travelStartDate,
-            LocalDate travelEndDate,
-            LocalDate recruitmentStartDate,
-            LocalDate recruitmentEndDate,
-            String description,
-            List<String> images,
-            String gender,
-            List<String> ageRange,
-            List<String> category,
-            List<String> tags,
-            List<Long> member,
-            List<Long> applyMember,
-            long currentParticipants,
-            long maxParticipants,
-            boolean liked,
-            LocalDateTime createdAt,
-            LocalDateTime updatedAt,
-            Long views,
-            Long comment
-
-    ) {
-        this.id = id;
-        this.userId = userId;
-        this.title = title;
-        this.location = location;
-        this.meetingPoint = meetingPoint;
-        this.travelStartDate = travelStartDate;
-        this.travelEndDate = travelEndDate;
-        this.recruitmentStartDate = recruitmentStartDate;
-        this.recruitmentEndDate = recruitmentEndDate;
-        this.description = description;
-        this.images = images;
-        this.gender = gender;
-        this.ageRange = ageRange;
-        this.category = category;
-        this.tags = tags;
-        this.member = member;
-        this.applyMember = applyMember;
-        this.currentParticipants = currentParticipants;
-        this.maxParticipants = maxParticipants;
-        this.liked = liked;
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
-        this.views = views;
-        this.comment = comment;
+    public AccompanyDetailResponse(Accompany accompany) {
+        this.id = accompany.getId();
+        this.userId = accompany.getHost().getUserId(); // 예시, 실제 구조에 맞게 수정
+        this.title = accompany.getTitle();
+        this.location = accompany.getLocation();
+        this.meetPlace = accompany.getMeetPlace();
+        this.tripStartDate = accompany.getTripStartDate();
+        this.tripEndDate = accompany.getTripEndDate();
+        this.recStartDate = accompany.getRecStartDate();
+        this.recEndDate = accompany.getRecEndDate();
+        this.intro = accompany.getIntro();
+        this.imageUrl = accompany.getImageUrl();
+        this.gender = accompany.getGender();
+        this.ageGroup = accompany.getAgeGroup();
+        this.category = accompany.getCategory();
+        this.tag = accompany.getTag();
+        this.member = accompany.getParticipants(); // 예시, 실제 구조에 맞게
+        this.applyMember = accompany.getApplicants(); // 예시, 실제 구조에 맞게
+        this.maxRecruit = accompany.getMaxRecruit();
+        this.liked = accompany.isLiked();
+        this.postDate = accompany.getPostDate();
+        this.updateDate = accompany.getUpdateDate();
+        this.views = accompany.getViews();
+        this.comment = accompany.getComment();
 
     }
 

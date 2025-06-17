@@ -1,8 +1,10 @@
+
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.dto.*;
+import Tourmate.accompany.dto.AccompanyHomeResponse;
 import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatRoomService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,7 +33,7 @@ public class AccompanyHomeController {
     @GetMapping("/home")
     public AccompanyHomeResponse getHomeData(@RequestParam Long userId) {
         List<Accompany> myAccompanies = accompanyService.findApplyingAccompanies(userId);
-        List<Accompany> feed = accompanyService.getAllAccompanies();
+        List<AccompanyDetailResponse> feed = accompanyService.getAllAccompanies();
         return new AccompanyHomeResponse(myAccompanies, feed);
     }
     // 내가 만든 동행 (예외처리 나중에)

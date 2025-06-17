@@ -14,22 +14,22 @@ public class AccompanyCreateRequest {
     private Long userId;
     private String title;
     private String location;
-    private String meetingPoint;
+    private String meetPlace;
 
     private LocalDate travelStartDate;
     private LocalDate travelEndDate;
 
-    private LocalDate recruitmentStartDate;
-    private LocalDate recruitmentEndDate;
+    private LocalDate recStartDate;
+    private LocalDate recEndDate;
 
-    private String description;
+    private String intro;
     private List<String> imageUrl;
     private String gender;
-    private List<String> ageRange;
+    private List<String> ageGroup;
 
     private List<String> category;
     private List<String> tag;
-    private long maxParticipants;
+    private long maxRecruit;
 
     private LocalDateTime createdAt;
 }

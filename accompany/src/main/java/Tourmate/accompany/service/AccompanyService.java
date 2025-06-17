@@ -1,22 +1,22 @@
 package Tourmate.accompany.service;
 
-import Tourmate.accompany.controller.AccompanyHomeController;
 import Tourmate.accompany.domain.Accompany;
-import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.AccompanyCreateRequest;
+import Tourmate.accompany.dto.AccompanyDetailResponse;
 import Tourmate.accompany.repository.AccompanyRepository;
 //import Tourmate.accompany.repository.MemoryAccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
-import javax.swing.text.html.Option;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
+import static java.util.Arrays.stream;
 
 @Service
 public class AccompanyService {
@@ -28,8 +28,11 @@ public class AccompanyService {
         this.userRepository = userRepository;
     }
 
-    public List<Accompany> getAllAccompanies() {
-        return accompanyRepository.findAll();
+    public List<AccompanyDetailResponse> getAllAccompanies() {
+        return accompanyRepository.findAll()
+                .stream()
+                .map(AccompanyDetailResponse::new)
+                .toList();
     }
 
     public Accompany save(Accompany accompany){
@@ -191,25 +194,25 @@ public class AccompanyService {
                 newUser.setRegistarationDate(LocalDateTime.now());
                 return userRepository.save(newUser);
             });
-        
+
         accompany.setHost(host);
         accompany.setTitle(request.getTitle());
         accompany.setLocation(request.getLocation());
-        accompany.setMeetPlace(request.getMeetingPoint());
+        accompany.setMeetPlace(request.getMeetPlace());
         accompany.setTripStartDate(request.getTravelStartDate());
         accompany.setTripEndDate(request.getTravelEndDate());
-        accompany.setRecStartDate(request.getRecruitmentStartDate());
-        accompany.setRecEndDate(request.getRecruitmentEndDate());
-        accompany.setIntro(request.getDescription());
+        accompany.setRecStartDate(request.getRecStartDate());
+        accompany.setRecEndDate(request.getRecEndDate());
+        accompany.setIntro(request.getIntro());
 
         //수정필요
         accompany.setImageUrl(request.getImageUrl());
 
         accompany.setGender(request.getGender());
-        accompany.setAgeGroup(request.getAgeRange());
+        accompany.setAgeGroup(request.getAgeGroup());
         accompany.setCategory(request.getCategory());
         accompany.setTag(request.getTag());
-        accompany.setMaxRecruit(request.getMaxParticipants());
+        accompany.setMaxRecruit(request.getMaxRecruit());
 
         accompany.setPostDate(LocalDateTime.now());
         accompany.setUpdateDate(LocalDateTime.now());

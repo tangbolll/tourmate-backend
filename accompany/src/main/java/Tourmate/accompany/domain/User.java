@@ -67,4 +67,17 @@ public class User {
 
     @OneToMany(mappedBy = "sender")
     private List<ChatMessage> messages = new ArrayList<>();
+
+    // 내 여행 owner
+    @OneToMany(mappedBy = "owner")
+    private List<MyTour> myOwnTour;
+
+    // 내 여행 participant
+    @ManyToMany
+    @JoinTable(
+            name = "participant_myTour",
+            joinColumns = @JoinColumn(name = "user_id"),
+            inverseJoinColumns = @JoinColumn(name = "myTour_id")
+    )
+    private List<MyTour> myTourParticipant = new ArrayList<>();
 }
