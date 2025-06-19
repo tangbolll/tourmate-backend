@@ -28,11 +28,8 @@ public class AccompanyService {
         this.userRepository = userRepository;
     }
 
-    public List<AccompanyDetailResponse> getAllAccompanies() {
-        return accompanyRepository.findAll()
-                .stream()
-                .map(AccompanyDetailResponse::new)
-                .toList();
+    public List<Accompany> getAllAccompanies() {
+        return accompanyRepository.findAll();
     }
 
     public Accompany save(Accompany accompany){
@@ -191,7 +188,7 @@ public class AccompanyService {
                 User newUser = new User();
                 newUser.setNickname("사용자" + request.getUserId());
                 newUser.setGender("ALL");
-                newUser.setRegistarationDate(LocalDateTime.now());
+                newUser.setRegistrationDate(LocalDateTime.now());
                 return userRepository.save(newUser);
             });
 

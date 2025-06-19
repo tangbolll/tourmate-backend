@@ -57,7 +57,6 @@ public class AccompanyDetailResponse {
         this.member = accompany.getParticipants(); // 예시, 실제 구조에 맞게
         this.applyMember = accompany.getApplicants(); // 예시, 실제 구조에 맞게
         this.maxRecruit = accompany.getMaxRecruit();
-        this.liked = accompany.isLiked();
         this.postDate = accompany.getPostDate();
         this.updateDate = accompany.getUpdateDate();
         this.views = accompany.getViews();

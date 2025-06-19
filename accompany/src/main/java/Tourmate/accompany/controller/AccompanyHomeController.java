@@ -1,10 +1,8 @@
-
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.dto.*;
-import Tourmate.accompany.dto.AccompanyHomeResponse;
 import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatRoomService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,8 +30,10 @@ public class AccompanyHomeController {
     // 동행 홈
     @GetMapping("/home")
     public AccompanyHomeResponse getHomeData(@RequestParam Long userId) {
+        System.out.println("프론트엔드에서 요청이 들어왔습니다.");
         List<Accompany> myAccompanies = accompanyService.findApplyingAccompanies(userId);
-        List<AccompanyDetailResponse> feed = accompanyService.getAllAccompanies();
+        List<Accompany> feed = accompanyService.getAllAccompanies();
+        System.out.println("요청 처리 완료");
         return new AccompanyHomeResponse(myAccompanies, feed);
     }
     // 내가 만든 동행 (예외처리 나중에)
@@ -43,9 +43,10 @@ public class AccompanyHomeController {
     }
 
     // 동행 상세
-    @GetMapping("/{accompanyId}")
-    public Optional<Accompany> getAccompanyDetail(@PathVariable Long accompanyId) {
-        return accompanyService.getAccompanyById(accompanyId);
+    @GetMapping("/AccompanyPost")
+    public Optional<Accompany> getAccompanyDetailByQuery(@RequestParam Long postId) {
+        System.out.println("상세 동행 요청 (쿼리): " + postId);
+        return accompanyService.getAccompanyById(postId);
     }
     // 동행 생성
     @PostMapping("/create")
