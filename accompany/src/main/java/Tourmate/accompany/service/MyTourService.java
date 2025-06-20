@@ -144,7 +144,7 @@ public class MyTourService {
     }
 
     //여행 스케줄 생성, 조회, 수정?, 삭제
-    public MyTour createSchedule(MyTourCreatedRequest newTour) {
+    public MyTour createTour(MyTourCreatedRequest newTour) {
         MyTour myTour = new MyTour();
 
         User owner = userRepository.findById(newTour.getOwnerId())
@@ -167,13 +167,13 @@ public class MyTourService {
         return myTourRepository.save(myTour);
     }
 
-    public Optional<MyTour> getScheduleById(Long id){
+    public Optional<MyTour> getTourById(Long id){
         return myTourRepository.findById(id);
     }
 
-    public void deleteSchedule(Long id) {
+    public void deleteTour(Long id) {
         MyTour target=myTourRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("스케쥴이 존재하지 않습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("투어가 존재하지 않습니다."));
         myTourRepository.delete(target);
     }
 }
