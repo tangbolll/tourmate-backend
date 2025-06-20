@@ -1,5 +1,11 @@
 package Tourmate.accompany.service;
 
+import Tourmate.accompany.domain.MyTour;
+import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.MyTourCreatedRequest;
+import Tourmate.accompany.dto.MyTourDetailResponse;
+import Tourmate.accompany.repository.MyTourRepository;
+import Tourmate.accompany.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
@@ -7,9 +13,21 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 public class MyTourService {
+    private final MyTourRepository myTourRepository;
+    private final UserRepository userRepository;
+
+
+    public MyTourService(MyTourRepository myTourRepository, UserRepository userRepository){
+        this.myTourRepository = myTourRepository;
+        this.userRepository = userRepository;
+    }
+
     @Value("${tour.api.key}")
     private String serviceKey;
 
@@ -54,15 +72,17 @@ public class MyTourService {
         return restTemplate.getForObject(uri, String.class);
     }
 
-    // 지역 기반 관광 정보 조회(전부 다)
-    public String getTourInfoByArea() {
+    // 지역 기반 관광 정보 조회: 특정 지역코드
+    public String getTourInfoByArea(Long areaCode, Long sigunguCode) {
         String url = "http://apis.data.go.kr/B551011/KorService2/areaBasedList2"
                 + "?serviceKey=" + serviceKey
-                + "&numOfRows=10"
+                + "&numOfRows=1000"
                 + "&pageNo=1"
                 + "&MobileOS=ETC"
                 + "&MobileApp=TourMate"
-                + "&_type=json";
+                + "&_type=json"
+                + "&areaCode=" + areaCode
+                + "&sigunguCode=" + sigunguCode;
         URI uri = null;
         try {
             uri = new URI(url);
@@ -73,4 +93,5 @@ public class MyTourService {
         String jsonString = restTemplate.getForObject(uri, String.class);
         return restTemplate.getForObject(uri, String.class);
     }
+
 }

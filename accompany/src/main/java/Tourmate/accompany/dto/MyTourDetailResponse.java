@@ -11,8 +11,11 @@ public class MyTourDetailResponse {
     private Long id;
 
     private String title;
-    private String locationName; //API에서 가져옴
-    private String periodType;
+
+    private List<Long> areaCode; //시도 코드
+    private List<Long> sigunguCode; //시군구 코드
+
+    private Long periodType;
 
     //periodType = 날짜별
     private LocalDate startDate;
@@ -31,7 +34,8 @@ public class MyTourDetailResponse {
     public MyTourDetailResponse(MyTour myTour){
         this.id = myTour.getId();
         this.title = myTour.getTitle();
-        this.locationName = myTour.getLocationName();
+        this.areaCode = myTour.getAreaCode();
+        this.sigunguCode = myTour.getSigunguCode();
         this.periodType = myTour.getPeriodType();
         this.startDate = myTour.getStartDate();
         this.endDate = myTour.getEndDate();
