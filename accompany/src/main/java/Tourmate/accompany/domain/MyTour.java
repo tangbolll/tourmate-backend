@@ -17,7 +17,9 @@ public class MyTour {
     private Long id;
 
     private String title;
-    private String locationName; //API에서 가져옴
+    private List<Long> areaCode; //시도 코드
+    private List<Long> sigunguCode; //시군구 코드
+
     private Long periodType;
 
     //periodType = 날짜별
