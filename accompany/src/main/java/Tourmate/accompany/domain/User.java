@@ -30,6 +30,9 @@ public class User {
     @ElementCollection
     private List<String> preference;
 
+    @ElementCollection
+    private List<Long> favoriteTourId;
+
     //관계 나중에 설정
     // 동행 모집(호스트)
     @OneToMany(mappedBy = "host")

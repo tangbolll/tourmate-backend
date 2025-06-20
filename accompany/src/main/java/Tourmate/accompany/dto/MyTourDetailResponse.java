@@ -12,7 +12,7 @@ public class MyTourDetailResponse {
 
     private String title;
     private String locationName; //API에서 가져옴
-    private String periodType;
+    private Long periodType;
 
     //periodType = 날짜별
     private LocalDate startDate;
@@ -22,7 +22,6 @@ public class MyTourDetailResponse {
     private Integer nightCount;  //n박
     private Integer dayCount;  //n일
 
-    private boolean isFavorite;
 
     private List<Long> scheduleId;
 
@@ -37,7 +36,6 @@ public class MyTourDetailResponse {
         this.endDate = myTour.getEndDate();
         this.nightCount = myTour.getNightCount();
         this.dayCount = myTour.getDayCount();
-        this.isFavorite = myTour.isFavorite();
 
         //느릴거 같기도 하고
         this.scheduleId = myTour.getSchedules().stream()

@@ -18,7 +18,7 @@ public class MyTour {
 
     private String title;
     private String locationName; //API에서 가져옴
-    private String periodType;
+    private Long periodType;
 
     //periodType = 날짜별
     private LocalDate startDate;
@@ -27,8 +27,6 @@ public class MyTour {
     //periodType = 일정별
     private Integer nightCount;  //n박
     private Integer dayCount;  //n일
-
-    private boolean isFavorite;
 
     @OneToMany(mappedBy = "travel", cascade = CascadeType.ALL)
     private List<TravelSchedule> schedules;

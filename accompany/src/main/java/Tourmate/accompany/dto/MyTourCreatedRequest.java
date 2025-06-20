@@ -10,7 +10,7 @@ import java.time.LocalDate;
 public class MyTourCreatedRequest {
     private String title;
     private String locationName; //API에서 가져옴
-    private String periodType;
+    private Long periodType;
 
     private LocalDate startDate;
     private LocalDate endDate;
