@@ -1,10 +1,14 @@
 package Tourmate.accompany.controller;
 
+import Tourmate.accompany.domain.MyTour;
+import Tourmate.accompany.dto.MyTourCreatedRequest;
+import Tourmate.accompany.dto.MyTourDetailResponse;
 import Tourmate.accompany.service.MyTourService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/myTour")
@@ -32,5 +36,51 @@ public class MyTourController {
                                @RequestParam(required = false) Long sigunguCode) {
         return myTourService.getTourInfoByArea(areaCode, sigunguCode);
     }
+
+    //여행일정 생성
+    @PostMapping("/create")
+    public MyTour createMyTour(@RequestBody MyTourCreatedRequest request){
+        MyTour newMyTour = myTourService.createTour(request);
+        return newMyTour;
+    }
+
+    //여행일정 상세
+    @GetMapping("/{id}")
+    public Optional<MyTour> getMyTourDetail(@PathVariable Long id){
+        System.out.println("상세 여행 요청 (쿼리): " + id);
+        return myTourService.getTourById(id);
+    }
+
+    //여행일정 수정
+    @PutMapping("/{id}")
+    public MyTour updateMyTour(@PathVariable Long id, @RequestBody MyTourCreatedRequest request) {
+        return myTourService.updateTour(id, request);
+    }
+
+
+    //여행일정 삭제
+    @DeleteMapping("/{id}")
+    public void deleteMyTour(@PathVariable Long id) {
+        myTourService.deleteTour(id);
+    }
+
+    //동반자 추가
+    @PostMapping("/{id}/companion")
+    public void addCompanion(@PathVariable Long id, @RequestParam Long userId) {
+        myTourService.addParticipants(id, userId);
+    }
+
+    //동반자 삭제
+    @DeleteMapping("/{id}/companion")
+    public void deleteCompanion(@PathVariable Long id, @RequestParam Long userId) {
+        myTourService.deleteParticipants(id, userId);
+    }
+
+    //즐겨찾기 등록, 삭제
+    @PostMapping("/{id}/favorite")
+    public void toggleTourFavorite(@PathVariable Long id, @RequestParam Long userId) {
+        myTourService.toggleTourFavorite(userId, id);
+    }
+
 }
 

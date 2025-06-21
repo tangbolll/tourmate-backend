@@ -143,7 +143,7 @@ public class MyTourService {
         myTour.setParticipants(newParticipants);
     }
 
-    //여행 스케줄 생성, 조회, 수정?, 삭제
+    //여행 스케줄 생성, 조회, 수정, 삭제
     public MyTour createTour(MyTourCreatedRequest newTour) {
         MyTour myTour = new MyTour();
 
@@ -169,6 +169,27 @@ public class MyTourService {
 
     public Optional<MyTour> getTourById(Long id){
         return myTourRepository.findById(id);
+    }
+
+    public MyTour updateTour(Long id, MyTourCreatedRequest updateTour){
+        MyTour myTour = myTourRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다."));
+
+        myTour.setTitle(updateTour.getTitle());
+        myTour.setAreaCode(updateTour.getAreaCode());
+        myTour.setSigunguCode(updateTour.getSigunguCode());
+        myTour.setPeriodType(updateTour.getPeriodType());
+
+        if (updateTour.getPeriodType() == 1) {
+            myTour.setStartDate(updateTour.getStartDate());
+            myTour.setEndDate(updateTour.getEndDate());
+
+        } else {
+            myTour.setNightCount(updateTour.getNightCount());
+            myTour.setDayCount(updateTour.getDayCount());
+        }
+
+        return myTourRepository.save(myTour);
     }
 
     public void deleteTour(Long id) {
