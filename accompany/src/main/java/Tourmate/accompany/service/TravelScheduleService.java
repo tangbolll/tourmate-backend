@@ -5,11 +5,13 @@ import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+@Service
 public class TravelScheduleService {
 
     private final TravelScheduleRepository travelScheduleRepository;
@@ -69,7 +71,7 @@ public class TravelScheduleService {
 
     //스케줄 날짜로 조회
     public List<TravelSchedule> getSchedulesByDate(Long travelId, LocalDate date) {
-        return travelScheduleRepository.findByTourIdAndDate(travelId, date);
+        return travelScheduleRepository.findByTravelIdAndDate(travelId, date);
     }
 
 }
