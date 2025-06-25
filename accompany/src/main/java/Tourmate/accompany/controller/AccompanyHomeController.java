@@ -56,13 +56,18 @@ public class AccompanyHomeController {
     }
     // 동행 마감
 
-    //
-     /*
-    // 동행 채팅룸
-    @GetMapping("/{accompanyId}/chatroom")
-    public ChatRoomResponse getChatRoom(@PathVariable Long accompanyId) {
+    // // 동행 채팅룸
+    // @GetMapping("/{accompanyId}/chatroom")
+    // public ChatRoomResponse getChatRoom(@PathVariable Long accompanyId) {
+    //     return chatRoomService.getChatRoomByAccompanyId(accompanyId);
+    // }
+    /* 
+    // 동행 ID 기준 채팅방 조회 (postId → accompanyId로 명시적 매핑)
+    @GetMapping("/{postId}/chatroom")
+    public ChatRoomResponse getChatRoom(@PathVariable("postId") Long accompanyId) {
         return chatRoomService.getChatRoomByAccompanyId(accompanyId);
     }
+
     // 메시지 전송
     @PostMapping("/chatroom/{roomId}/message")
     public void sendMessage(@PathVariable Long roomId, @RequestBody ChatMessageRequest request) {
@@ -75,9 +80,10 @@ public class AccompanyHomeController {
     }
     // 내가 속한 채팅방
     @GetMapping("/my-chatrooms")
-    public Optional<ChatRoom> getMyChatRooms(@RequestParam Long userId) {
+    public List<ChatRoom> getMyChatRooms(@RequestParam Long userId) {
         return chatRoomService.getChatRoomsForUser(userId);
     }
 
-      */
-}
+    */
+
+    }
