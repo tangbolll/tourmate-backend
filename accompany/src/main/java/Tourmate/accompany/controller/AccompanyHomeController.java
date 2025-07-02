@@ -4,7 +4,9 @@ import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.AccompanyService;
+import Tourmate.accompany.service.ChatMessageService;
 import Tourmate.accompany.service.ChatRoomService;
+import Tourmate.accompany.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -20,11 +22,15 @@ public class AccompanyHomeController {
 
     private final AccompanyService accompanyService;
     private final ChatRoomService chatRoomService;
+    private final ChatMessageService chatMessageService;
+    private final UserService userService;
 
     // 생성자
-    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService) {
+    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService) {
         this.accompanyService = accompanyService;
         this.chatRoomService = chatRoomService;
+        this.chatMessageService = chatMessageService;
+        this.userService = userService;
     }
 
     // 동행 홈
@@ -56,12 +62,12 @@ public class AccompanyHomeController {
     }
     // 동행 마감
 
-    // // 동행 채팅룸
-    // @GetMapping("/{accompanyId}/chatroom")
-    // public ChatRoomResponse getChatRoom(@PathVariable Long accompanyId) {
-    //     return chatRoomService.getChatRoomByAccompanyId(accompanyId);
-    // }
-    /* 
+//     // 동행 채팅룸
+//     @GetMapping("/{accompanyId}/chatroom")
+//     public ChatRoomResponse getChatRoom(@PathVariable Long accompanyId) {
+//         return chatRoomService.getChatRoomByAccompanyId(accompanyId);
+//     }
+
     // 동행 ID 기준 채팅방 조회 (postId → accompanyId로 명시적 매핑)
     @GetMapping("/{postId}/chatroom")
     public ChatRoomResponse getChatRoom(@PathVariable("postId") Long accompanyId) {
@@ -71,7 +77,7 @@ public class AccompanyHomeController {
     // 메시지 전송
     @PostMapping("/chatroom/{roomId}/message")
     public void sendMessage(@PathVariable Long roomId, @RequestBody ChatMessageRequest request) {
-        chatRoomService.sendMessage(roomId, request);
+        chatMessageService.sendMessage(roomId, request);
     }
     // 메시지 조회
     @GetMapping("/chatroom/{roomId}/messages")
@@ -81,9 +87,7 @@ public class AccompanyHomeController {
     // 내가 속한 채팅방
     @GetMapping("/my-chatrooms")
     public List<ChatRoom> getMyChatRooms(@RequestParam Long userId) {
-        return chatRoomService.getChatRoomsForUser(userId);
+        return userService.getChatRoomsForUser(userId);
     }
 
-    */
-
-    }
+}

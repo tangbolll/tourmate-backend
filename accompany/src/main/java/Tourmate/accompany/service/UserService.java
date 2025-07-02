@@ -1,5 +1,6 @@
 package Tourmate.accompany.service;
 
+import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -25,4 +26,8 @@ public class UserService {
         return userRepository.save(user);
     }
 
+
+    public List<ChatRoom> getChatRoomsForUser(Long userId) {
+        return userRepository.findById(userId).orElse(null).getChatRoomList();
+    }
 }
