@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.MediaType; 
 
 import java.util.List;
 import java.util.Optional;
@@ -55,8 +56,14 @@ public class AccompanyHomeController {
         return accompanyService.getAccompanyById(postId);
     }
     // 동행 생성
-    @PostMapping("/create")
-    public Accompany createAccompany(@RequestBody AccompanyCreateRequest request) {
+    // @PostMapping("/create")
+    // public Accompany createAccompany(@RequestBody AccompanyCreateRequest request) {
+    //     Accompany newaccompany = accompanyService.createAccompany(request);
+    //     return newaccompany;
+    // }
+    @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Accompany createAccompany(@ModelAttribute AccompanyCreateRequest request) {
+        // 원래 로직 그대로 사용
         Accompany newaccompany = accompanyService.createAccompany(request);
         return newaccompany;
     }

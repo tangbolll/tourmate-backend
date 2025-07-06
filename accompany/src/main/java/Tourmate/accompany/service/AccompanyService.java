@@ -8,6 +8,7 @@ import Tourmate.accompany.repository.AccompanyRepository;
 //import Tourmate.accompany.repository.MemoryAccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,6 +16,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.UUID;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.io.IOException;
 
 import static java.util.Arrays.stream;
 
@@ -151,7 +159,7 @@ public class AccompanyService {
         existing.setRecStartDate(updated.getRecStartDate());
         existing.setRecEndDate(updated.getRecEndDate());
         existing.setIntro(updated.getIntro());
-        existing.setImageUrl(updated.getImageUrl());
+        existing.setImageUrls(updated.getImageUrls());
         existing.setGender(updated.getGender());
         existing.setAgeGroup(updated.getAgeGroup());
         existing.setCategory(updated.getCategory());
@@ -167,6 +175,44 @@ public class AccompanyService {
 
         accompanyRepository.delete(target);
 
+    }
+
+   private List<String> saveImages(List<MultipartFile> images) {
+    List<String> imageUrls = new ArrayList<>();
+
+    if (images == null || images.isEmpty()) {
+        return imageUrls;
+    }
+
+    for (MultipartFile image : images) {
+        try {
+            // 파일 이름 생성
+            String fileName = UUID.randomUUID().toString() + "_" + image.getOriginalFilename();
+
+            // 저장 경로 설정
+            String uploadDir = "uploads/images/";
+            Path uploadPath = Paths.get(uploadDir);
+
+            // 디렉토리가 없으면 생성
+            if (!Files.exists(uploadPath)) {
+                Files.createDirectories(uploadPath);
+            }
+
+            // 파일 저장
+            Path filePath = uploadPath.resolve(fileName);
+            Files.copy(image.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+
+            // ✅ 절대 경로 URL 생성
+            String serverBaseUrl = "http://172.30.1.11:8080"; // 본인 IP로 변경
+            String imageUrl = serverBaseUrl + "/uploads/images/" + fileName;
+            imageUrls.add(imageUrl);
+
+        } catch (IOException e) {
+            throw new RuntimeException("이미지 저장 실패: " + e.getMessage());
+        }
+    }
+
+    return imageUrls;
     }
 
     // 동행 생성
@@ -202,8 +248,9 @@ public class AccompanyService {
         accompany.setRecEndDate(request.getRecEndDate());
         accompany.setIntro(request.getIntro());
 
-        //수정필요
-        accompany.setImageUrl(request.getImageUrl());
+        // 이미지 처리 (수정된 부분)
+        List<String> imageUrls = saveImages(request.getImages());
+        accompany.setImageUrls(imageUrls);
 
         accompany.setGender(request.getGender());
         accompany.setAgeGroup(request.getAgeGroup());
