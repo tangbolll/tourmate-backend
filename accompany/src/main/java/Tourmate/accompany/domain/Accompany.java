@@ -48,7 +48,7 @@ public class Accompany {
     private List<String> ageGroup;
 
     @ElementCollection
-    private List<String> imageUrls;
+    private List<String> imageUrl;
 
     @ElementCollection
     private List<String> category;
