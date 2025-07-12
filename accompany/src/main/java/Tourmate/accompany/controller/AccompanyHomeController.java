@@ -7,6 +7,8 @@ import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatMessageService;
 import Tourmate.accompany.service.ChatRoomService;
 import Tourmate.accompany.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -16,6 +18,7 @@ import org.springframework.http.MediaType;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/accompany")
@@ -51,16 +54,36 @@ public class AccompanyHomeController {
 
     // 동행 상세
     @GetMapping("/AccompanyPost")
-    public Optional<Accompany> getAccompanyDetailByQuery(@RequestParam Long postId) {
-        System.out.println("상세 동행 요청 (쿼리): " + postId);
-        return accompanyService.getAccompanyById(postId);
+public Optional<Accompany> getAccompanyDetailByQuery(
+    @RequestParam Long postId, 
+    HttpServletRequest request) {
+    
+    System.out.println("상세 동행 요청 (쿼리): " + postId);
+    
+    Optional<Accompany> accompany = accompanyService.getAccompanyById(postId);
+    
+    if (accompany.isPresent()) {
+        String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+        System.out.println("🌐 Base URL: " + baseUrl);
+        
+        List<String> originalUrls = accompany.get().getImageUrls();
+        System.out.println("📷 원본 URLs: " + originalUrls);
+        
+        List<String> updatedImageUrls = originalUrls.stream()
+            .map(url -> {
+                String result = url.startsWith("http") ? url : baseUrl + url;
+                System.out.println("🔄 변환: " + url + " → " + result);
+                return result;
+            })
+            .collect(Collectors.toList());
+            
+        accompany.get().setImageUrls(updatedImageUrls);
+        System.out.println("✅ 최종 URLs: " + updatedImageUrls);
     }
-    // 동행 생성
-    // @PostMapping("/create")
-    // public Accompany createAccompany(@RequestBody AccompanyCreateRequest request) {
-    //     Accompany newaccompany = accompanyService.createAccompany(request);
-    //     return newaccompany;
-    // }
+    
+    return accompany;
+}
+
     @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Accompany createAccompany(@ModelAttribute AccompanyCreateRequest request) {
         // 원래 로직 그대로 사용
@@ -76,9 +99,17 @@ public class AccompanyHomeController {
 //     }
 
     // 동행 ID 기준 채팅방 조회 (postId → accompanyId로 명시적 매핑)
+    // 기존 getChatRoom 메서드를 수정해서 없으면 자동 생성
     @GetMapping("/{postId}/chatroom")
     public ChatRoomResponse getChatRoom(@PathVariable("postId") Long accompanyId) {
-        return chatRoomService.getChatRoomByAccompanyId(accompanyId);
+        try {
+            // 먼저 기존 채팅방 찾기
+            return chatRoomService.getChatRoomByAccompanyId(accompanyId);
+        } catch (Exception e) {
+            // 없으면 자동 생성
+            System.out.println("채팅방이 없어서 새로 생성합니다: " + accompanyId);
+            return chatRoomService.createChatRoomForAccompany(accompanyId);
+        }
     }
 
     // 메시지 전송

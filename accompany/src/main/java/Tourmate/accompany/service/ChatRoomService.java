@@ -10,6 +10,8 @@ import Tourmate.accompany.repository.AccompanyRepository;
 import Tourmate.accompany.repository.ChatRoomRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;  // 🎯 추가
+import java.util.ArrayList;     // 🎯 추가
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -23,6 +25,7 @@ public class ChatRoomService {
         this.chatRoomRepository = chatRoomRepository;
         this.accompanyRepository = accompanyRepository;
     }
+    
     public List<ChatRoom> getAllChatRooms(){
         return chatRoomRepository.findAll();
     }
@@ -41,5 +44,38 @@ public class ChatRoomService {
         ChatRoom chatRoom = chatRoomRepository.findById(roomId).orElse(null);
         List<ChatMessage> chatMessages = chatRoom.getMessages();
         return chatMessages.stream().map(ChatMessageResponse::new).collect(Collectors.toList());
+    }
+
+    // 🎯 새로 추가하는 메서드
+    public ChatRoomResponse createChatRoomForAccompany(Long accompanyId) {
+        try {
+            System.out.println("새 채팅방 생성 시작: accompanyId=" + accompanyId);
+            
+            // 1. 동행 정보 가져오기
+            Accompany accompany = accompanyRepository.findById(accompanyId)
+                    .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
+
+            // 2. 새 채팅방 생성
+            ChatRoom chatRoom = new ChatRoom();
+            chatRoom.setRoomName(accompany.getTitle() + " 채팅방");
+            chatRoom.setActive(true);
+            chatRoom.setCreatedAt(LocalDateTime.now());
+
+            // 3. 채팅방 저장
+            ChatRoom savedChatRoom = chatRoomRepository.save(chatRoom);
+
+            // 4. 동행에 채팅방 연결
+            accompany.setChatRoom(savedChatRoom);
+            accompanyRepository.save(accompany);
+
+            System.out.println("✅ 새 채팅방 생성 완료: roomId=" + savedChatRoom.getId());
+
+            // 5. 응답 생성
+            return new ChatRoomResponse(savedChatRoom);
+
+        } catch (Exception e) {
+            System.err.println("❌ 채팅방 생성 실패: " + e.getMessage());
+            throw new RuntimeException("채팅방 생성에 실패했습니다: " + e.getMessage());
+        }
     }
 }

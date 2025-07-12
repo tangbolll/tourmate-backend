@@ -190,7 +190,7 @@ public class AccompanyService {
             String fileName = UUID.randomUUID().toString() + "_" + image.getOriginalFilename();
 
             // 저장 경로 설정
-            String uploadDir = "uploads/images/";
+            String uploadDir = "../uploads/images/";
             Path uploadPath = Paths.get(uploadDir);
 
             // 디렉토리가 없으면 생성
@@ -202,9 +202,9 @@ public class AccompanyService {
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(image.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            // ✅ 절대 경로 URL 생성
-            String serverBaseUrl = "http://172.30.1.11:8080"; // 본인 IP로 변경
-            String imageUrl = serverBaseUrl + "/uploads/images/" + fileName;
+            // 절대 경로 URL 생성
+            // String serverBaseUrl = "http://192.168.35.218:8080"; // 본인 IP로 변경
+            String imageUrl = "/uploads/images/" + fileName; 
             imageUrls.add(imageUrl);
 
         } catch (IOException e) {
