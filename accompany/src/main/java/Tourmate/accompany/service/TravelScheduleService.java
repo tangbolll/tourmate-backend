@@ -6,12 +6,14 @@ import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 @Service
+@Transactional
 public class TravelScheduleService {
 
     private final TravelScheduleRepository travelScheduleRepository;

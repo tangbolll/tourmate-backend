@@ -37,7 +37,7 @@ public class AccompanyService {
     }
 
     public List<Accompany> getAllAccompanies() {
-        return accompanyRepository.findAll();
+        return accompanyRepository.findAllWithDetails();
     }
 
     public Accompany save(Accompany accompany){
@@ -51,6 +51,11 @@ public class AccompanyService {
 
     // 동행 필터링
 
+    public static boolean hasIntersection(java.util.Set<String> set1, List<String> list2) {
+        return set1.stream().anyMatch(list2::contains);
+    }
+
+    // List<String>을 받는 오버로드된 메서드 추가
     public static boolean hasIntersection(List<String> list1, List<String> list2) {
         return list1.stream().anyMatch(list2::contains);
     }
@@ -85,7 +90,7 @@ public class AccompanyService {
     }
 
     public List<Accompany> filterAccompany(String location, LocalDate startDate, LocalDate endDate, String gender, List<String> ageRange, List<String> category) {
-        List<Accompany> list = accompanyRepository.findAll();
+        List<Accompany> list = accompanyRepository.findAllWithDetails();
         if (location != null) {
             list = filterAccompanyLocation(list, location);
         }
@@ -119,31 +124,31 @@ public class AccompanyService {
     }
 
     // 내가 참여중인 동행
-    public List<Accompany> findParticipatingAccompanies(Long userId) {
+    public java.util.Set<Accompany> findParticipatingAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             return user.getAccompanyList();
         } else {
-            return Collections.emptyList();
+            return Collections.emptySet();
         }
     }
 
     // 내가 신청한 동행
-    public List<Accompany> findApplyingAccompanies(Long userId) {
+    public java.util.Set<Accompany> findApplyingAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             return user.getApplyList();
         } else {
-            return Collections.emptyList();
+            return Collections.emptySet();
         }
     }
 
 
     // 특정 동행 세부화면
     public Optional<Accompany> getAccompanyById(Long id) {
-        return accompanyRepository.findById(id);
+        return accompanyRepository.findByIdWithDetails(id);
     }
 
     // 동행 수정
@@ -177,8 +182,8 @@ public class AccompanyService {
 
     }
 
-   private List<String> saveImages(List<MultipartFile> images) {
-    List<String> imageUrls = new ArrayList<>();
+   private java.util.Set<String> saveImages(List<MultipartFile> images) {
+    java.util.Set<String> imageUrls = new java.util.HashSet<>();
 
     if (images == null || images.isEmpty()) {
         return imageUrls;
@@ -203,7 +208,7 @@ public class AccompanyService {
             Files.copy(image.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
             // ✅ 절대 경로 URL 생성
-            String serverBaseUrl = "http://172.30.1.11:8080"; // 본인 IP로 변경
+            String serverBaseUrl = "http://192.168.45.205:8080"; // 본인 IP로 변경
             String imageUrl = serverBaseUrl + "/uploads/images/" + fileName;
             imageUrls.add(imageUrl);
 
@@ -249,7 +254,7 @@ public class AccompanyService {
         accompany.setIntro(request.getIntro());
 
         // 이미지 처리 (수정된 부분)
-        List<String> imageUrls = saveImages(request.getImages());
+        java.util.Set<String> imageUrls = saveImages(request.getImages());
         accompany.setImageUrls(imageUrls);
 
         accompany.setGender(request.getGender());

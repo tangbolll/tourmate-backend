@@ -17,6 +17,8 @@ import org.springframework.http.MediaType;
 import java.util.List;
 import java.util.Optional;
 
+import java.util.stream.Collectors;
+
 @RestController
 @RequestMapping("/api/accompany")
 public class AccompanyHomeController {
@@ -38,8 +40,12 @@ public class AccompanyHomeController {
     @GetMapping("/home")
     public AccompanyHomeResponse getHomeData(@RequestParam Long userId) {
         System.out.println("프론트엔드에서 요청이 들어왔습니다.");
-        List<Accompany> myAccompanies = accompanyService.findApplyingAccompanies(userId);
-        List<Accompany> feed = accompanyService.getAllAccompanies();
+        List<AccompanyDetailResponse> myAccompanies = accompanyService.findApplyingAccompanies(userId).stream()
+                .map(AccompanyDetailResponse::new)
+                .collect(Collectors.toList());
+        List<AccompanyDetailResponse> feed = accompanyService.getAllAccompanies().stream()
+                .map(AccompanyDetailResponse::new)
+                .collect(Collectors.toList());
         System.out.println("요청 처리 완료");
         return new AccompanyHomeResponse(myAccompanies, feed);
     }
@@ -51,9 +57,12 @@ public class AccompanyHomeController {
 
     // 동행 상세
     @GetMapping("/AccompanyPost")
-    public Optional<Accompany> getAccompanyDetailByQuery(@RequestParam Long postId) {
+    public ResponseEntity<AccompanyDetailResponse> getAccompanyDetailByQuery(@RequestParam Long postId) {
         System.out.println("상세 동행 요청 (쿼리): " + postId);
-        return accompanyService.getAccompanyById(postId);
+        return accompanyService.getAccompanyById(postId)
+                .map(AccompanyDetailResponse::new)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
     // 동행 생성
     // @PostMapping("/create")

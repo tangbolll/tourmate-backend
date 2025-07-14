@@ -9,12 +9,14 @@ import Tourmate.accompany.dto.ChatRoomResponse;
 import Tourmate.accompany.repository.AccompanyRepository;
 import Tourmate.accompany.repository.ChatRoomRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
+@Transactional
 public class ChatRoomService {
     private final ChatRoomRepository chatRoomRepository;
     private final AccompanyRepository accompanyRepository;

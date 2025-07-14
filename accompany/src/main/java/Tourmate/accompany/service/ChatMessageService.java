@@ -7,10 +7,12 @@ import Tourmate.accompany.repository.ChatMessageRepository;
 import Tourmate.accompany.repository.ChatRoomRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class ChatMessageService {
 
     private final ChatMessageRepository chatMessageRepository;

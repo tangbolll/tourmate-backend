@@ -18,6 +18,9 @@ public class User {
     private Long userId;
 
     @Column(unique = true)
+    private String email;
+
+    @Column(unique = true)
     private String nickname;
 
     private String password;
@@ -46,7 +49,7 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "accompany_id")
     )
-    private List<Accompany> accompanyList = new ArrayList<>();
+    private java.util.Set<Accompany> accompanyList = new java.util.HashSet<>();
 
 
     //accompany applicant
@@ -56,7 +59,7 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "accompany_id")
     )
-    private List<Accompany> applyList = new ArrayList<>();
+    private java.util.Set<Accompany> applyList = new java.util.HashSet<>();
 
 
     //chatroom participants

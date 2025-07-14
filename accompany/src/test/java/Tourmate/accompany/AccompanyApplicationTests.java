@@ -1,5 +1,6 @@
 package Tourmate.accompany;
 
+import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.repository.AccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
@@ -12,6 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 @SpringBootTest
@@ -22,6 +25,8 @@ public class AccompanyApplicationTests {
 	private UserService userService;
 	@Autowired
 	private UserRepository userRepository;
+	@Autowired
+	private AccompanyService accompanyService;
 
 	@Test
 	void saveUserTest() {
@@ -38,4 +43,13 @@ public class AccompanyApplicationTests {
 		assertThat(userRepository.findById(savedUser.getUserId())).isPresent();
 	}
 
+
+	@Test
+	void readDatabaseTest(){
+		//findParticipatingAccompanies
+		List<Accompany> testList = accompanyService.findByCreatedUserId(2L);
+
+		System.out.println(testList.size());
+
+	}
 }

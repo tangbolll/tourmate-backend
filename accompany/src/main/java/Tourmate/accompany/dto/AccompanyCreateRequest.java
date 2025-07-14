@@ -29,9 +29,9 @@ public class AccompanyCreateRequest {
     private List<MultipartFile> images;
     
     private String gender;
-    private List<String> ageGroup;
-    private List<String> category;
-    private List<String> tag;
+    private java.util.Set<String> ageGroup;
+    private java.util.Set<String> category;
+    private java.util.Set<String> tag;
     private long maxRecruit;
     private LocalDateTime createdAt;
 

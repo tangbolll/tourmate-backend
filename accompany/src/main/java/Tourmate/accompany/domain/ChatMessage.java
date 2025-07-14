@@ -20,12 +20,12 @@ public class ChatMessage {
     private LocalDateTime sendTime;
 
     //어느 채팅방에 속하는지
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "chatroom_id")
     private ChatRoom chatRoom;
 
     //sender
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User sender;
 

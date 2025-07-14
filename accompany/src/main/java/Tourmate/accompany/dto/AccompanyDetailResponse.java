@@ -28,12 +28,12 @@ public class AccompanyDetailResponse {
     private String intro;
     private List<String> images; 
     private String gender;
-    private List<String> ageGroup;
+    private java.util.Set<String> ageGroup;
 
     private List<String> category;
     private List<String> tag;
-    private List<User> member;
-    private List<User> applyMember;
+    private java.util.Set<User> member;
+    private java.util.Set<User> applyMember;
     private long currentParticipants;
     private long maxRecruit;
     private boolean liked;
@@ -41,7 +41,7 @@ public class AccompanyDetailResponse {
     private LocalDateTime postDate;
     private LocalDateTime updateDate;
     private Long views = 0L;
-    private List<String> comment;
+    private java.util.Set<String> comment;
 
     public AccompanyDetailResponse(Accompany accompany) {
         try {
@@ -71,16 +71,14 @@ public class AccompanyDetailResponse {
                     .collect(Collectors.toList())
                 : new ArrayList<>();
             this.gender = accompany.getGender();
-            this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new ArrayList<>();
-            this.category = accompany.getCategory() != null ? accompany.getCategory() : new ArrayList<>();
-            this.tag = accompany.getTag() != null ? accompany.getTag() : new ArrayList<>();
-            this.member = accompany.getParticipants() != null ? accompany.getParticipants() : new ArrayList<>();
-            this.applyMember = accompany.getApplicants() != null ? accompany.getApplicants() : new ArrayList<>();
+            this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new java.util.HashSet<>();
+            this.member = accompany.getParticipants() != null ? accompany.getParticipants() : new java.util.HashSet<>();
+            this.applyMember = accompany.getApplicants() != null ? accompany.getApplicants() : new java.util.HashSet<>();
             this.maxRecruit = accompany.getMaxRecruit();
             this.postDate = accompany.getPostDate();
             this.updateDate = accompany.getUpdateDate();
             this.views = accompany.getViews();
-            this.comment = accompany.getComment() != null ? accompany.getComment() : new ArrayList<>();
+            this.comment = accompany.getComment() != null ? accompany.getComment() : new java.util.HashSet<>();
             
         } catch (Exception e) {
             System.err.println("❌ AccompanyDetailResponse 생성 중 오류: " + e.getMessage());

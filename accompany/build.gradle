@@ -25,6 +25,9 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	//runtimeOnly 'com.h2database:h2' // 또는 사용 중인 DB (예: MySQL, PostgreSQL 등)
+	implementation 'org.springframework.boot:spring-boot-starter-aop'
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
 
 	//롬복
 	implementation 'org.projectlombok:lombok:1.18.20'

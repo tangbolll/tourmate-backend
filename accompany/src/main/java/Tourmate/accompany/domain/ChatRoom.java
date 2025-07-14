@@ -28,6 +28,6 @@ public class ChatRoom {
     private List<User> users = new ArrayList<>();
 
     //Accompany
-    @OneToOne(mappedBy = "chatRoom")
+    @OneToOne(mappedBy = "chatRoom", fetch = FetchType.LAZY)
     private Accompany accompany;
 }

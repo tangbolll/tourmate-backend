@@ -30,7 +30,7 @@ public class TravelSchedule {
     @Column(length = 1000)
     private String memo;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "travel_id")
     private MyTour travel;
 

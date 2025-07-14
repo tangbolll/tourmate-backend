@@ -42,24 +42,24 @@ public class Accompany {
 
 
     @ElementCollection
-    private List<String> comment;
+    private java.util.Set<String> comment = new java.util.HashSet<>();
 
     @ElementCollection
-    private List<String> ageGroup;
+    private java.util.Set<String> ageGroup;
 
     @ElementCollection
-    private List<String> imageUrls;
+    private java.util.Set<String> imageUrls = new java.util.HashSet<>();
 
     @ElementCollection
-    private List<String> category;
+    private java.util.Set<String> category = new java.util.HashSet<>();
 
     @ElementCollection
-    private List<String> tag;
+    private java.util.Set<String> tag = new java.util.HashSet<>();
 
     //관계 나중에 설정
 
     //host
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "host_id")
     @JsonBackReference
     private User host;
@@ -67,15 +67,15 @@ public class Accompany {
 
     //participants
     @ManyToMany(mappedBy = "accompanyList")
-    private List<User> participants = new ArrayList<>();
+    private java.util.Set<User> participants = new java.util.HashSet<>();
 
 
     //applicant
     @ManyToMany(mappedBy = "applyList")
-    private List<User> applicants = new ArrayList<>();
+    private java.util.Set<User> applicants = new java.util.HashSet<>();
 
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "chatroom_id")
     private ChatRoom chatRoom;
 

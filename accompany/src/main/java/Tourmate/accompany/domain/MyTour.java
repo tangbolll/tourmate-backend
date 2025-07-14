@@ -34,7 +34,7 @@ public class MyTour {
     private List<TravelSchedule> schedules;
 
     //owner
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id")
     private User owner;
 
