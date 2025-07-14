@@ -64,7 +64,7 @@ public class AccompanyDetailResponse {
             this.recStartDate = accompany.getRecStartDate();
             this.recEndDate = accompany.getRecEndDate();
             this.intro = accompany.getIntro();
-            String serverBaseUrl = "http://192.168.35.74:8080"; // 또는 설정파일에서 주입
+            String serverBaseUrl = "http://192.168.35.218:8080"; // 또는 설정파일에서 주입
             this.images = accompany.getImageUrls() != null
                 ? accompany.getImageUrls().stream()
                     .map(url -> url.startsWith("http") ? url : serverBaseUrl + url)

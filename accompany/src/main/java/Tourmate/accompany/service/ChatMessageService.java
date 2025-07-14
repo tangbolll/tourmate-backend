@@ -9,6 +9,7 @@ import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -37,10 +38,11 @@ public class ChatMessageService {
         chatMessage.setChatRoom(chatRoomRepository.findById(roomId).orElse(null));
         chatMessage.setSender(userRepository.findById(request.getSenderId()).orElse(null));
         chatMessage.setContent(request.getMessage());
-        chatMessage.setSendTime(request.getSendTime());
+        chatMessage.setSendTime(LocalDateTime.now()); 
+        
 
         // 추가하는게 맞는건가?
-        chatMessage.setId(request.getId());
+        // chatMessage.setId(request.getId());
 
         save(chatMessage);
         return;
