@@ -6,6 +6,7 @@ import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatMessageService;
 import Tourmate.accompany.service.ChatRoomService;
+import Tourmate.accompany.service.CommentService;
 import Tourmate.accompany.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -29,13 +30,15 @@ public class AccompanyHomeController {
     private final ChatRoomService chatRoomService;
     private final ChatMessageService chatMessageService;
     private final UserService userService;
+    private final CommentService commentService;
 
     // 생성자
-    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService) {
+    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService, CommentService commentService) {
         this.accompanyService = accompanyService;
         this.chatRoomService = chatRoomService;
         this.chatMessageService = chatMessageService;
         this.userService = userService;
+        this.commentService = commentService;
     }
 
     // 동행 홈
@@ -141,4 +144,33 @@ public class AccompanyHomeController {
         return userService.getChatRoomsForUser(userId);
     }
 
+    // 좋아요 추가/취소
+    @PostMapping("/{accompanyId}/like")
+    public ResponseEntity<AccompanyLikeResponse> toggleLike(@PathVariable Long accompanyId, @RequestParam Long userId) {
+        boolean isLiked = accompanyService.toggleLike(accompanyId, userId);
+        int likeCount = accompanyService.getLikeCount(accompanyId);
+        return ResponseEntity.ok(new AccompanyLikeResponse(isLiked, likeCount));
+    }
+
+    // 좋아요 상태 조회 (선택 사항, 필요시 추가)
+    @GetMapping("/{accompanyId}/like/status")
+    public ResponseEntity<AccompanyLikeResponse> getLikeStatus(@PathVariable Long accompanyId, @RequestParam Long userId) {
+        boolean isLiked = accompanyService.isAccompanyLikedByUser(accompanyId, userId);
+        int likeCount = accompanyService.getLikeCount(accompanyId);
+        return ResponseEntity.ok(new AccompanyLikeResponse(isLiked, likeCount));
+    }
+
+    // 댓글 작성
+    @PostMapping("/{accompanyId}/comments")
+    public ResponseEntity<CommentResponse> createComment(@PathVariable Long accompanyId, @RequestBody CommentCreateRequest request) {
+        CommentResponse comment = commentService.createComment(accompanyId, request);
+        return ResponseEntity.ok(comment);
+    }
+
+    // 댓글 조회
+    @GetMapping("/{accompanyId}/comments")
+    public ResponseEntity<List<CommentResponse>> getComments(@PathVariable Long accompanyId) {
+        List<CommentResponse> comments = commentService.getCommentsByAccompanyId(accompanyId);
+        return ResponseEntity.ok(comments);
+    }
 }

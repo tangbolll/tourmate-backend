@@ -1,20 +1,25 @@
 package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.Accompany;
+import Tourmate.accompany.domain.AccompanyLike;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.AccompanyCreateRequest;
 import Tourmate.accompany.dto.AccompanyDetailResponse;
+import Tourmate.accompany.repository.AccompanyLikeRepository;
 import Tourmate.accompany.repository.AccompanyRepository;
 //import Tourmate.accompany.repository.MemoryAccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.UUID;
@@ -27,13 +32,16 @@ import java.io.IOException;
 import static java.util.Arrays.stream;
 
 @Service
+@Transactional
 public class AccompanyService {
     private final AccompanyRepository accompanyRepository;
     private final UserRepository userRepository;
+    private final AccompanyLikeRepository accompanyLikeRepository;
 
-    public AccompanyService(AccompanyRepository accompanyRepository, UserRepository userRepository) {
+    public AccompanyService(AccompanyRepository accompanyRepository, UserRepository userRepository, AccompanyLikeRepository accompanyLikeRepository) {
         this.accompanyRepository = accompanyRepository;
         this.userRepository = userRepository;
+        this.accompanyLikeRepository = accompanyLikeRepository;
     }
 
     public List<Accompany> getAllAccompanies() {
@@ -51,7 +59,7 @@ public class AccompanyService {
 
     // 동행 필터링
 
-    public static boolean hasIntersection(java.util.Set<String> set1, List<String> list2) {
+    public static boolean hasIntersection(Set<String> set1, List<String> list2) {
         return set1.stream().anyMatch(list2::contains);
     }
 
@@ -124,7 +132,7 @@ public class AccompanyService {
     }
 
     // 내가 참여중인 동행
-    public java.util.Set<Accompany> findParticipatingAccompanies(Long userId) {
+    public Set<Accompany> findParticipatingAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
@@ -135,7 +143,7 @@ public class AccompanyService {
     }
 
     // 내가 신청한 동행
-    public java.util.Set<Accompany> findApplyingAccompanies(Long userId) {
+    public Set<Accompany> findApplyingAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
@@ -182,8 +190,8 @@ public class AccompanyService {
 
     }
 
-   private java.util.Set<String> saveImages(List<MultipartFile> images) {
-    java.util.Set<String> imageUrls = new java.util.HashSet<>();
+   private Set<String> saveImages(List<MultipartFile> images) {
+    Set<String> imageUrls = new HashSet<>();
 
     if (images == null || images.isEmpty()) {
         return imageUrls;
@@ -254,7 +262,7 @@ public class AccompanyService {
         accompany.setIntro(request.getIntro());
 
         // 이미지 처리 (수정된 부분)
-        java.util.Set<String> imageUrls = saveImages(request.getImages());
+        Set<String> imageUrls = saveImages(request.getImages());
         accompany.setImageUrls(imageUrls);
 
         accompany.setGender(request.getGender());
@@ -274,5 +282,47 @@ public class AccompanyService {
 
         return accompanyRepository.save(accompany);
 
+    }
+
+    // 좋아요 토글
+    public boolean toggleLike(Long accompanyId, Long userId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        Optional<AccompanyLike> existingLike = accompanyLikeRepository.findByUserAndAccompany(user, accompany);
+
+        boolean isLiked;
+        if (existingLike.isPresent()) {
+            accompanyLikeRepository.delete(existingLike.get());
+            accompany.setLikeCount(accompany.getLikeCount() - 1);
+            isLiked = false;
+        } else {
+            AccompanyLike newLike = AccompanyLike.builder()
+                    .user(user)
+                    .accompany(accompany)
+                    .build();
+            accompanyLikeRepository.save(newLike);
+            accompany.setLikeCount(accompany.getLikeCount() + 1);
+            isLiked = true;
+        }
+        accompanyRepository.save(accompany); // 좋아요 수 업데이트
+        return isLiked;
+    }
+
+    // 좋아요 상태 및 개수 조회
+    public int getLikeCount(Long accompanyId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        return accompany.getLikeCount();
+    }
+
+    public boolean isAccompanyLikedByUser(Long accompanyId, Long userId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        return accompanyLikeRepository.existsByUserAndAccompany(user, accompany);
     }
 }

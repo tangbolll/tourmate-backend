@@ -14,6 +14,11 @@ public class DistanceCache {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private double startLatitude;
+    private double startLongitude;
+    private double endLatitude;
+    private double endLongitude;
+
     private double distanceKm;
     private long estimatedTravelTimeSec; // 초 단위
 }

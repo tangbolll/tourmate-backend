@@ -6,7 +6,9 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 
@@ -49,7 +51,7 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "accompany_id")
     )
-    private java.util.Set<Accompany> accompanyList = new java.util.HashSet<>();
+    private Set<Accompany> accompanyList = new HashSet<>();
 
 
     //accompany applicant
@@ -59,7 +61,7 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "accompany_id")
     )
-    private java.util.Set<Accompany> applyList = new java.util.HashSet<>();
+    private Set<Accompany> applyList = new HashSet<>();
 
 
     //chatroom participants

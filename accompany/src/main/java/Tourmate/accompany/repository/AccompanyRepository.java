@@ -23,7 +23,7 @@ public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
            "LEFT JOIN FETCH a.ageGroup " +
            "LEFT JOIN FETCH a.category " +
            "LEFT JOIN FETCH a.tag " +
-           "LEFT JOIN FETCH a.comment " +
+           
            "LEFT JOIN FETCH a.participants " +
            "LEFT JOIN FETCH a.applicants")
     List<Accompany> findAllWithDetails();
@@ -35,7 +35,7 @@ public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
            "LEFT JOIN FETCH a.ageGroup " +
            "LEFT JOIN FETCH a.category " +
            "LEFT JOIN FETCH a.tag " +
-           "LEFT JOIN FETCH a.comment " +
+           
            "LEFT JOIN FETCH a.participants " +
            "LEFT JOIN FETCH a.applicants " +
            "WHERE a.id = :id")

@@ -4,7 +4,9 @@ import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
+import Tourmate.accompany.repository.DistanceCacheRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
+import Tourmate.accompany.domain.DistanceCache;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,10 +20,17 @@ public class TravelScheduleService {
 
     private final TravelScheduleRepository travelScheduleRepository;
     private final MyTourRepository myTourRepository;
+    private final DistanceCacheRepository distanceCacheRepository;
+    private final KakaoMapService kakaoMapService;
 
-    public TravelScheduleService(TravelScheduleRepository travelScheduleRepository, MyTourRepository myTourRepository) {
+    public TravelScheduleService(TravelScheduleRepository travelScheduleRepository,
+                                 MyTourRepository myTourRepository,
+                                 DistanceCacheRepository distanceCacheRepository,
+                                 KakaoMapService kakaoMapService) {
         this.myTourRepository = myTourRepository;
         this.travelScheduleRepository = travelScheduleRepository;
+        this.distanceCacheRepository = distanceCacheRepository;
+        this.kakaoMapService = kakaoMapService;
     }
 
     //스케줄 생성, 조회, 수정, 삭제
@@ -41,7 +50,41 @@ public class TravelScheduleService {
         travelSchedule.setLongitude(newSchedule.getLongitude());
         travelSchedule.setMemo(newSchedule.getMemo());
 
-        return travelScheduleRepository.save(travelSchedule);
+        TravelSchedule savedSchedule = travelScheduleRepository.save(travelSchedule);
+
+        // 같은 여행에 속한 모든 스케줄 조회
+        List<TravelSchedule> allSchedulesInMyTour = travelScheduleRepository.findByTravelIdAndDate(
+                savedSchedule.getTravel().getId(), savedSchedule.getDate());
+
+        // 새로 생성된 스케줄과 기존 스케줄들 간의 거리 계산 및 캐싱
+        for (TravelSchedule existingSchedule : allSchedulesInMyTour) {
+            if (!existingSchedule.getId().equals(savedSchedule.getId())) { // 자기 자신과의 거리는 계산하지 않음
+                // savedSchedule -> existingSchedule
+                KakaoMapService.DistanceInfo distanceInfo1 = kakaoMapService.getDistanceAndEstimatedTime(
+                        savedSchedule.getLatitude(), savedSchedule.getLongitude(),
+                        existingSchedule.getLatitude(), existingSchedule.getLongitude());
+                saveDistanceCache(savedSchedule, existingSchedule, distanceInfo1);
+
+                // existingSchedule -> savedSchedule (양방향 캐싱)
+                KakaoMapService.DistanceInfo distanceInfo2 = kakaoMapService.getDistanceAndEstimatedTime(
+                        existingSchedule.getLatitude(), existingSchedule.getLongitude(),
+                        savedSchedule.getLatitude(), savedSchedule.getLongitude());
+                saveDistanceCache(existingSchedule, savedSchedule, distanceInfo2);
+            }
+        }
+
+        return savedSchedule;
+    }
+
+    private void saveDistanceCache(TravelSchedule startSchedule, TravelSchedule endSchedule, KakaoMapService.DistanceInfo distanceInfo) {
+        DistanceCache distanceCache = new DistanceCache();
+        distanceCache.setStartLatitude(startSchedule.getLatitude());
+        distanceCache.setStartLongitude(startSchedule.getLongitude());
+        distanceCache.setEndLatitude(endSchedule.getLatitude());
+        distanceCache.setEndLongitude(endSchedule.getLongitude());
+        distanceCache.setDistanceKm(distanceInfo.getDistanceKm());
+        distanceCache.setEstimatedTravelTimeSec(distanceInfo.getEstimatedTravelTimeSec());
+        distanceCacheRepository.save(distanceCache);
     }
 
     public Optional<TravelSchedule> getScheduleById(Long id){
@@ -62,7 +105,30 @@ public class TravelScheduleService {
         travelSchedule.setLongitude(updateSchedule.getLongitude());
         travelSchedule.setMemo(updateSchedule.getMemo());
 
-        return travelScheduleRepository.save(travelSchedule);
+        TravelSchedule updatedSchedule = travelScheduleRepository.save(travelSchedule);
+
+        // 같은 여행에 속한 모든 스케줄 조회
+        List<TravelSchedule> allSchedulesInMyTour = travelScheduleRepository.findByTravelIdAndDate(
+                updatedSchedule.getTravel().getId(), updatedSchedule.getDate());
+
+        // 업데이트된 스케줄과 기존 스케줄들 간의 거리 계산 및 캐싱
+        for (TravelSchedule existingSchedule : allSchedulesInMyTour) {
+            if (!existingSchedule.getId().equals(updatedSchedule.getId())) { // 자기 자신과의 거리는 계산하지 않음
+                // updatedSchedule -> existingSchedule
+                KakaoMapService.DistanceInfo distanceInfo1 = kakaoMapService.getDistanceAndEstimatedTime(
+                        updatedSchedule.getLatitude(), updatedSchedule.getLongitude(),
+                        existingSchedule.getLatitude(), existingSchedule.getLongitude());
+                saveDistanceCache(updatedSchedule, existingSchedule, distanceInfo1);
+
+                // existingSchedule -> updatedSchedule (양방향 캐싱)
+                KakaoMapService.DistanceInfo distanceInfo2 = kakaoMapService.getDistanceAndEstimatedTime(
+                        existingSchedule.getLatitude(), existingSchedule.getLongitude(),
+                        updatedSchedule.getLatitude(), updatedSchedule.getLongitude());
+                saveDistanceCache(existingSchedule, updatedSchedule, distanceInfo2);
+            }
+        }
+
+        return updatedSchedule;
     }
 
     public void deleteSchedule(Long id) {

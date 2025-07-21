@@ -3,7 +3,9 @@ package Tourmate.accompany.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 
@@ -36,25 +38,23 @@ public class Accompany {
     private LocalDate tripEndDate;
     private String intro;
     
-    @Column(columnDefinition = "INT DEFAULT 0")
-    private int liked = 0;
+    private int likeCount = 0;
 
 
 
-    @ElementCollection
-    private java.util.Set<String> comment = new java.util.HashSet<>();
+    
 
     @ElementCollection
-    private java.util.Set<String> ageGroup;
+    private Set<String> ageGroup;
 
     @ElementCollection
-    private java.util.Set<String> imageUrls = new java.util.HashSet<>();
+    private Set<String> imageUrls = new HashSet<>();
 
     @ElementCollection
-    private java.util.Set<String> category = new java.util.HashSet<>();
+    private Set<String> category = new HashSet<>();
 
     @ElementCollection
-    private java.util.Set<String> tag = new java.util.HashSet<>();
+    private Set<String> tag = new HashSet<>();
 
     //관계 나중에 설정
 
@@ -67,12 +67,12 @@ public class Accompany {
 
     //participants
     @ManyToMany(mappedBy = "accompanyList")
-    private java.util.Set<User> participants = new java.util.HashSet<>();
+    private Set<User> participants = new HashSet<>();
 
 
     //applicant
     @ManyToMany(mappedBy = "applyList")
-    private java.util.Set<User> applicants = new java.util.HashSet<>();
+    private Set<User> applicants = new HashSet<>();
 
 
     @OneToOne(fetch = FetchType.LAZY)

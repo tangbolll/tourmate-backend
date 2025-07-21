@@ -1,4 +1,5 @@
 
+
 package Tourmate.accompany.dto;
 
 import Tourmate.accompany.domain.Accompany;
@@ -6,7 +7,9 @@ import Tourmate.accompany.domain.User;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 import lombok.Getter;
@@ -28,20 +31,20 @@ public class AccompanyDetailResponse {
     private String intro;
     private List<String> images; 
     private String gender;
-    private java.util.Set<String> ageGroup;
+    private Set<String> ageGroup;
 
     private List<String> category;
     private List<String> tag;
-    private java.util.Set<User> member;
-    private java.util.Set<User> applyMember;
+    private Set<User> member;
+    private Set<User> applyMember;
     private long currentParticipants;
     private long maxRecruit;
-    private boolean liked;
+    private int likeCount; // liked 대신 likeCount 추가
 
     private LocalDateTime postDate;
     private LocalDateTime updateDate;
     private Long views = 0L;
-    private java.util.Set<String> comment;
+    
 
     public AccompanyDetailResponse(Accompany accompany) {
         try {
@@ -71,14 +74,15 @@ public class AccompanyDetailResponse {
                     .collect(Collectors.toList())
                 : new ArrayList<>();
             this.gender = accompany.getGender();
-            this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new java.util.HashSet<>();
-            this.member = accompany.getParticipants() != null ? accompany.getParticipants() : new java.util.HashSet<>();
-            this.applyMember = accompany.getApplicants() != null ? accompany.getApplicants() : new java.util.HashSet<>();
+            this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new HashSet<>();
+            this.member = accompany.getParticipants() != null ? accompany.getParticipants() : new HashSet<>();
+            this.applyMember = accompany.getApplicants() != null ? accompany.getApplicants() : new HashSet<>();
             this.maxRecruit = accompany.getMaxRecruit();
+            this.likeCount = accompany.getLikeCount(); // likeCount 초기화
             this.postDate = accompany.getPostDate();
             this.updateDate = accompany.getUpdateDate();
             this.views = accompany.getViews();
-            this.comment = accompany.getComment() != null ? accompany.getComment() : new java.util.HashSet<>();
+            
             
         } catch (Exception e) {
             System.err.println("❌ AccompanyDetailResponse 생성 중 오류: " + e.getMessage());

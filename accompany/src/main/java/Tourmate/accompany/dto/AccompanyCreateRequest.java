@@ -6,6 +6,7 @@ import lombok.Setter;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.web.multipart.MultipartFile;
 
@@ -29,9 +30,9 @@ public class AccompanyCreateRequest {
     private List<MultipartFile> images;
     
     private String gender;
-    private java.util.Set<String> ageGroup;
-    private java.util.Set<String> category;
-    private java.util.Set<String> tag;
+    private Set<String> ageGroup;
+    private Set<String> category;
+    private Set<String> tag;
     private long maxRecruit;
     private LocalDateTime createdAt;
 

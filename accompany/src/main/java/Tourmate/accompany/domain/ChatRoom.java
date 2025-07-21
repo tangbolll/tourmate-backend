@@ -1,5 +1,6 @@
 package Tourmate.accompany.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,6 +29,8 @@ public class ChatRoom {
     private List<User> users = new ArrayList<>();
 
     //Accompany
-    @OneToOne(mappedBy = "chatRoom", fetch = FetchType.LAZY)
+    @JsonIgnore
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "accompany_id")
     private Accompany accompany;
 }
