@@ -56,8 +56,10 @@ public class AccompanyHomeController {
     }
     // 내가 만든 동행 (예외처리 나중에)
     @GetMapping("/my/{userId}")
-    public List<Accompany> getMyAccompanies(@PathVariable Long userId) {
-        return accompanyService.findByCreatedUserId(userId);
+    public List<AccompanyDetailResponse> getMyAccompanies(@PathVariable Long userId) {
+        return accompanyService.findByCreatedUserId(userId).stream()
+                .map(AccompanyDetailResponse::new)
+                .collect(Collectors.toList());
     }
 
     // 동행 상세
