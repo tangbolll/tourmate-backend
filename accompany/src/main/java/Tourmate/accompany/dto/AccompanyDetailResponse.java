@@ -33,8 +33,8 @@ public class AccompanyDetailResponse {
     private String gender;
     private Set<String> ageGroup;
 
-    private List<String> category;
-    private List<String> tag;
+    private Set<String> category;
+    private Set<String> tag;
     private Set<User> member;
     private Set<User> applyMember;
     private long currentParticipants;
@@ -67,7 +67,7 @@ public class AccompanyDetailResponse {
             this.recStartDate = accompany.getRecStartDate();
             this.recEndDate = accompany.getRecEndDate();
             this.intro = accompany.getIntro();
-            String serverBaseUrl = "http://192.168.35.204:8080"; // 본인 IP로 변경 필요
+            String serverBaseUrl = "http://172.30.1.85:8080"; // 본인 IP로 변경 필요
             this.images = accompany.getImageUrls() != null
                 ? accompany.getImageUrls().stream()
                     .map(url -> url.startsWith("http") ? url : serverBaseUrl + url)
@@ -75,6 +75,8 @@ public class AccompanyDetailResponse {
                 : new ArrayList<>();
             this.gender = accompany.getGender();
             this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new HashSet<>();
+            this.category = accompany.getCategory() != null ? accompany.getCategory() : new HashSet<>();
+            this.tag = accompany.getTag() != null ? accompany.getTag() : new HashSet<>();
             this.member = accompany.getParticipants() != null ? accompany.getParticipants() : new HashSet<>();
             this.applyMember = accompany.getApplicants() != null ? accompany.getApplicants() : new HashSet<>();
             this.maxRecruit = accompany.getMaxRecruit();
