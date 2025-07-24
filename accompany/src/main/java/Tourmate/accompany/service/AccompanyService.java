@@ -215,8 +215,6 @@ public class AccompanyService {
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(image.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            // 절대 경로 URL 생성
-            // String serverBaseUrl = "http://192.168.35.218:8080"; // 본인 IP로 변경
             String imageUrl = "/uploads/images/" + fileName;
             imageUrls.add(imageUrl);
 
