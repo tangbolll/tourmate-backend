@@ -56,10 +56,11 @@ public class AccompanyHomeController {
     }
     // 내가 만든 동행 (예외처리 나중에)
     @GetMapping("/my/{userId}")
-    public List<AccompanyDetailResponse> getMyAccompanies(@PathVariable Long userId) {
-        return accompanyService.findByCreatedUserId(userId).stream()
-                .map(AccompanyDetailResponse::new)
-                .collect(Collectors.toList());
+    public List<AccompanyDetailResponse> getMyCreatedAccompanies(@PathVariable Long userId) { // 반환 타입을 DTO 리스트로 변경
+        System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
+        List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId); // 수정된 서비스 메서드 호출
+        System.out.println("내가 만든 동행 요청 처리 완료");
+        return myAccompanies;
     }
 
     // 동행 상세

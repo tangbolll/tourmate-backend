@@ -119,16 +119,17 @@ public class AccompanyService {
     }
 
     // 내가 만든 동행
-    public List<Accompany> findByCreatedUserId(Long id) {
-        Optional<User> userOpt = userRepository.findById(id);
+    public List<AccompanyDetailResponse> findMyCreatedAccompanies(Long userId) {
+        Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
             User host = userOpt.get();
-            return accompanyRepository.findByHost(host);
+            List<Accompany> accompanies = accompanyRepository.findByHostWithDetails(host);
+            return accompanies.stream()
+                    .map(AccompanyDetailResponse::new)
+                    .collect(Collectors.toList());
         } else {
-            // 없을 때의 처리 (예: 빈 리스트 반환)
             return Collections.emptyList();
         }
-
     }
 
     // 내가 참여중인 동행
@@ -215,6 +216,8 @@ public class AccompanyService {
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(image.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
+            // 절대 경로 URL 생성
+            // String serverBaseUrl = "http://192.168.35.218:8080"; // 본인 IP로 변경
             String imageUrl = "/uploads/images/" + fileName;
             imageUrls.add(imageUrl);
 

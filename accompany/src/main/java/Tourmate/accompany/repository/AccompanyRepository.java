@@ -40,4 +40,16 @@ public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
            "LEFT JOIN FETCH a.applicants " +
            "WHERE a.id = :id")
     Optional<Accompany> findByIdWithDetails(@Param("id") Long id);
+
+    // 특정 호스트가 만든 동행과 연관된 컬렉션들을 한 번에 페치 조인
+    @Query("SELECT a FROM Accompany a " +
+            "JOIN FETCH a.host h " + // 호스트는 항상 있어야 하므로 JOIN FETCH
+            "LEFT JOIN FETCH a.imageUrls " +
+            "LEFT JOIN FETCH a.ageGroup " +
+            "LEFT JOIN FETCH a.category " +
+            "LEFT JOIN FETCH a.tag " +
+            "LEFT JOIN FETCH a.participants p " + // participants의 user_id도 필요한 경우
+            "LEFT JOIN FETCH a.applicants ap " +  // applicants의 user_id도 필요한 경우
+            "WHERE h = :host") // host 객체를 직접 파라미터로 받음
+    List<Accompany> findByHostWithDetails(@Param("host") User host);
 }
