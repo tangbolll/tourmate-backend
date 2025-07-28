@@ -40,9 +40,8 @@ public class Accompany {
     
     private int likeCount = 0;
 
-
-
-    
+    @Enumerated(EnumType.STRING)
+    private AccompanyStatus status; // Add this field
 
     @ElementCollection
     private Set<String> ageGroup;
@@ -79,4 +78,9 @@ public class Accompany {
     @JoinColumn(name = "chatroom_id")
     private ChatRoom chatRoom;
 
+    public enum AccompanyStatus { // Add this enum
+        RECRUITING, // 모집중
+        COMPLETED,  // 모집완료 (마감)
+        CLOSED      // 종료 (여행 기간이 끝났을 때)
+    }
 }

@@ -9,6 +9,8 @@ import Tourmate.accompany.repository.AccompanyLikeRepository;
 import Tourmate.accompany.repository.AccompanyRepository;
 //import Tourmate.accompany.repository.MemoryAccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
+import Tourmate.accompany.repository.AccompanyStatusRepository;
+import Tourmate.accompany.domain.AccompanyStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,7 +23,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.ArrayList;
 import java.util.UUID;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,11 +38,13 @@ public class AccompanyService {
     private final AccompanyRepository accompanyRepository;
     private final UserRepository userRepository;
     private final AccompanyLikeRepository accompanyLikeRepository;
+    private final AccompanyStatusRepository accompanyStatusRepository;
 
-    public AccompanyService(AccompanyRepository accompanyRepository, UserRepository userRepository, AccompanyLikeRepository accompanyLikeRepository) {
+    public AccompanyService(AccompanyRepository accompanyRepository, UserRepository userRepository, AccompanyLikeRepository accompanyLikeRepository, AccompanyStatusRepository accompanyStatusRepository) {
         this.accompanyRepository = accompanyRepository;
         this.userRepository = userRepository;
         this.accompanyLikeRepository = accompanyLikeRepository;
+        this.accompanyStatusRepository = accompanyStatusRepository;
     }
 
     public List<Accompany> getAllAccompanies() {
@@ -182,14 +185,7 @@ public class AccompanyService {
         return existing;
     }
 
-    // 동행 삭제
-    public void deleteAccompany(Long id){
-        Accompany target = accompanyRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
-
-        accompanyRepository.delete(target);
-
-    }
+    
 
    private Set<String> saveImages(List<MultipartFile> images) {
     Set<String> imageUrls = new HashSet<>();
@@ -325,5 +321,142 @@ public class AccompanyService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return accompanyLikeRepository.existsByUserAndAccompany(user, accompany);
+    }
+
+    // 동행 신청
+    public AccompanyStatus applyForAccompany(Long accompanyId, Long userId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // 이미 신청했는지 확인
+        if (accompanyStatusRepository.findByAccompanyAndUser(accompany, user).isPresent()) {
+            throw new IllegalStateException("User has already applied for this accompany.");
+        }
+
+        AccompanyStatus application = new AccompanyStatus();
+        application.setAccompany(accompany);
+        application.setUser(user);
+        application.setStatus(AccompanyStatus.ApplicationStatus.PENDING); // 초기 상태는 대기
+        application.setAppliedAt(LocalDateTime.now());
+
+        return accompanyStatusRepository.save(application);
+    }
+
+    // 동행 신청 취소
+    public void cancelApplication(Long accompanyId, Long userId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        AccompanyStatus application = accompanyStatusRepository.findByAccompanyAndUser(accompany, user)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+
+        if (application.getStatus() == AccompanyStatus.ApplicationStatus.ACCEPTED) {
+            // 이미 수락된 신청이라면, 동행 멤버에서도 제거
+            accompany.getParticipants().remove(user);
+            accompanyRepository.save(accompany);
+        }
+        application.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
+        accompanyStatusRepository.save(application);
+    }
+
+    // 동행 수락 (호스트)
+    public void acceptApplication(Long accompanyId, Long applicantId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User applicant = userRepository.findById(applicantId)
+                .orElseThrow(() -> new IllegalArgumentException("Applicant not found"));
+
+        AccompanyStatus application = accompanyStatusRepository.findByAccompanyAndUser(accompany, applicant)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+
+        if (application.getStatus() != AccompanyStatus.ApplicationStatus.PENDING) {
+            throw new IllegalStateException("Application is not in PENDING status.");
+        }
+
+        // 동행 멤버에 추가
+        accompany.getParticipants().add(applicant);
+        accompanyRepository.save(accompany);
+
+        application.setStatus(AccompanyStatus.ApplicationStatus.ACCEPTED);
+        accompanyStatusRepository.save(application);
+    }
+
+    // 동행 거절 (호스트)
+    public void rejectApplication(Long accompanyId, Long applicantId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User applicant = userRepository.findById(applicantId)
+                .orElseThrow(() -> new IllegalArgumentException("Applicant not found"));
+
+        AccompanyStatus application = accompanyStatusRepository.findByAccompanyAndUser(accompany, applicant)
+                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
+
+        if (application.getStatus() != AccompanyStatus.ApplicationStatus.PENDING) {
+            throw new IllegalStateException("Application is not in PENDING status.");
+        }
+
+        application.setStatus(AccompanyStatus.ApplicationStatus.REJECTED);
+        accompanyStatusRepository.save(application);
+    }
+
+    // 동행 멤버 내보내기 (호스트)
+    public void removeParticipant(Long accompanyId, Long participantId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        User participant = userRepository.findById(participantId)
+                .orElseThrow(() -> new IllegalArgumentException("Participant not found"));
+
+        if (!accompany.getParticipants().contains(participant)) {
+            throw new IllegalArgumentException("User is not a participant of this accompany.");
+        }
+
+        accompany.getParticipants().remove(participant);
+        accompanyRepository.save(accompany);
+
+        // 해당 멤버의 신청 상태를 CANCELLED로 변경 (선택 사항, 정책에 따라 다름)
+        Optional<AccompanyStatus> applicationOpt = accompanyStatusRepository.findByAccompanyAndUser(accompany, participant);
+        applicationOpt.ifPresent(app -> {
+            app.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
+            accompanyStatusRepository.save(app);
+        });
+    }
+
+    // 동행 마감 (호스트)
+    public void closeAccompany(Long accompanyId) {
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+
+        accompany.setStatus(Accompany.AccompanyStatus.COMPLETED); // 또는 RECRUITING -> COMPLETED
+        accompanyRepository.save(accompany);
+    }
+
+    // 동행 삭제 (기존 메서드 수정)
+    public void deleteAccompany(Long id){
+        Accompany target = accompanyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
+
+        // 관련된 모든 AccompanyApplication 삭제
+        List<AccompanyStatus> applications = accompanyStatusRepository.findByAccompanyId(id);
+        accompanyStatusRepository.deleteAll(applications);
+
+        accompanyRepository.delete(target);
+    }
+
+    // 사용자가 신청한 동행 목록 확인 (동행홈화면 - 동행상태 탭)
+    public List<AccompanyDetailResponse> findAppliedAccompanies(Long userId) {
+        List<AccompanyStatus> applications = accompanyStatusRepository.findByUser_UserId(userId);
+        return applications.stream()
+                .map(app -> {
+                    Accompany accompany = app.getAccompany();
+                    AccompanyDetailResponse dto = new AccompanyDetailResponse(accompany);
+                    // 신청 상태 추가
+                    dto.setStatus(app.getStatus().name()); // AccompanyDetailResponse에 status 필드 추가 필요
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 }

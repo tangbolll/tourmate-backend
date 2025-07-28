@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Setter
 public class AccompanyCreateRequest {
 
+    private Long id;
     private Long userId;
     private String title;
     private String location;

@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus; // Import HttpStatus
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -43,9 +44,9 @@ public class AccompanyHomeController {
 
     // 동행 홈
     @GetMapping("/home")
-    public AccompanyHomeResponse getHomeData(@RequestParam Long userId) {
+    public AccompanyHomeResponse getHomeData(@RequestParam Long id) {
         System.out.println("프론트엔드에서 요청이 들어왔습니다.");
-        List<AccompanyDetailResponse> myAccompanies = accompanyService.findApplyingAccompanies(userId).stream()
+        List<AccompanyDetailResponse> myAccompanies = accompanyService.findApplyingAccompanies(id).stream()
                 .map(AccompanyDetailResponse::new)
                 .collect(Collectors.toList());
         List<AccompanyDetailResponse> feed = accompanyService.getAllAccompanies().stream()
@@ -143,22 +144,22 @@ public class AccompanyHomeController {
     }
     // 내가 속한 채팅방
     @GetMapping("/my-chatrooms")
-    public List<ChatRoom> getMyChatRooms(@RequestParam Long userId) {
-        return userService.getChatRoomsForUser(userId);
+    public List<ChatRoom> getMyChatRooms(@RequestParam Long id) {
+        return userService.getChatRoomsForUser(id);
     }
 
     // 좋아요 추가/취소
     @PostMapping("/{accompanyId}/like")
-    public ResponseEntity<AccompanyLikeResponse> toggleLike(@PathVariable Long accompanyId, @RequestParam Long userId) {
-        boolean isLiked = accompanyService.toggleLike(accompanyId, userId);
+    public ResponseEntity<AccompanyLikeResponse> toggleLike(@PathVariable Long accompanyId, @RequestParam Long id) {
+        boolean isLiked = accompanyService.toggleLike(accompanyId, id);
         int likeCount = accompanyService.getLikeCount(accompanyId);
         return ResponseEntity.ok(new AccompanyLikeResponse(isLiked, likeCount));
     }
 
     // 좋아요 상태 조회 (선택 사항, 필요시 추가)
     @GetMapping("/{accompanyId}/like/status")
-    public ResponseEntity<AccompanyLikeResponse> getLikeStatus(@PathVariable Long accompanyId, @RequestParam Long userId) {
-        boolean isLiked = accompanyService.isAccompanyLikedByUser(accompanyId, userId);
+    public ResponseEntity<AccompanyLikeResponse> getLikeStatus(@PathVariable Long accompanyId, @RequestParam Long id) {
+        boolean isLiked = accompanyService.isAccompanyLikedByUser(accompanyId, id);
         int likeCount = accompanyService.getLikeCount(accompanyId);
         return ResponseEntity.ok(new AccompanyLikeResponse(isLiked, likeCount));
     }
@@ -175,5 +176,89 @@ public class AccompanyHomeController {
     public ResponseEntity<List<CommentResponse>> getComments(@PathVariable Long accompanyId) {
         List<CommentResponse> comments = commentService.getCommentsByAccompanyId(accompanyId);
         return ResponseEntity.ok(comments);
+    }
+
+    // 동행 상태 조회 (신청한 동행 목록)
+    @GetMapping("/my-applications")
+    public ResponseEntity<List<AccompanyDetailResponse>> getMyApplications(@RequestParam Long id) {
+        List<AccompanyDetailResponse> appliedAccompanies = accompanyService.findAppliedAccompanies(id);
+        return ResponseEntity.ok(appliedAccompanies);
+    }
+
+    // 동행 신청
+    @PostMapping("/{accompanyId}/apply")
+    public ResponseEntity<String> applyForAccompany(@PathVariable Long accompanyId, @RequestParam Long id) {
+        try {
+            accompanyService.applyForAccompany(accompanyId, id);
+            return ResponseEntity.ok("Accompany application successful.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    // 동행 신청 취소
+    @DeleteMapping("/{accompanyId}/apply/cancel")
+    public ResponseEntity<String> cancelApplication(@PathVariable Long accompanyId, @RequestParam Long id) {
+        try {
+            accompanyService.cancelApplication(accompanyId, id);
+            return ResponseEntity.ok("Accompany application cancelled.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    // 동행 수락 (호스트)
+    @PostMapping("/{accompanyId}/accept/{applicantId}")
+    public ResponseEntity<String> acceptApplication(@PathVariable Long accompanyId, @PathVariable Long applicantId) {
+        try {
+            accompanyService.acceptApplication(accompanyId, applicantId);
+            return ResponseEntity.ok("Accompany application accepted.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    // 동행 거절 (호스트)
+    @DeleteMapping("/{accompanyId}/reject/{applicantId}")
+    public ResponseEntity<String> rejectApplication(@PathVariable Long accompanyId, @PathVariable Long applicantId) {
+        try {
+            accompanyService.rejectApplication(accompanyId, applicantId);
+            return ResponseEntity.ok("Accompany application rejected."); // Changed to OK as it's a successful rejection
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    // 동행 멤버 내보내기 (호스트)
+    @DeleteMapping("/{accompanyId}/remove-participant/{participantId}")
+    public ResponseEntity<String> removeParticipant(@PathVariable Long accompanyId, @PathVariable Long participantId) {
+        try {
+            accompanyService.removeParticipant(accompanyId, participantId);
+            return ResponseEntity.ok("Participant removed from accompany.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    // 동행 마감 (호스트)
+    @PatchMapping("/{accompanyId}/close")
+    public ResponseEntity<String> closeAccompany(@PathVariable Long accompanyId) {
+        try {
+            accompanyService.closeAccompany(accompanyId);
+            return ResponseEntity.ok("Accompany closed successfully.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
+    }
+
+    // 동행 삭제 (기존 메서드 수정)
+    @DeleteMapping("/{id}") // 기존 @DeleteMapping("/delete/{id}")를 @DeleteMapping("/{id}")로 변경
+    public ResponseEntity<String> deleteAccompany(@PathVariable Long id) {
+        try {
+            accompanyService.deleteAccompany(id);
+            return ResponseEntity.ok("Accompany deleted successfully.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
     }
 }

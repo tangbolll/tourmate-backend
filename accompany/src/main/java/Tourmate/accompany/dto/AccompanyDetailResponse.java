@@ -13,8 +13,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 import lombok.Getter;
+import lombok.Setter; // Setter import 추가
 
 @Getter 
+@Setter // Setter 어노테이션 추가
 public class AccompanyDetailResponse {
     private Long id;          // 동행 ID
     private Long userId;      // 호스트(사용자) ID
@@ -44,6 +46,7 @@ public class AccompanyDetailResponse {
     private LocalDateTime postDate;
     private LocalDateTime updateDate;
     private Long views = 0L;
+    private String status; // 동행 신청 상태 필드 추가
     
 
     public AccompanyDetailResponse(Accompany accompany) {
