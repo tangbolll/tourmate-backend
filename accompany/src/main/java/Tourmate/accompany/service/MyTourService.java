@@ -107,10 +107,18 @@ public class MyTourService {
         return restTemplate.getForObject(uri, String.class);
     }
 
+    //전체 내 여행 목록
+    public List<MyTourDetailResponse> getTourDetailsByUserId(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
+        List<MyTour> tours = myTourRepository.findByOwner(user);
+        return tours.stream()
+                .map(MyTourDetailResponse::new) // 생성자 방식으로 DTO 매핑
+                .collect(Collectors.toList());
+    }
 
 
     //즐겨찾기 삭제, 추가 버튼
-
     public List<Long> toggleTourFavorite(Long userId, Long likeId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));

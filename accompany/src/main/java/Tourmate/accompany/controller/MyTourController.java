@@ -5,6 +5,7 @@ import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourDetailResponse;
 import Tourmate.accompany.service.MyTourService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -37,6 +38,14 @@ public class MyTourController {
         return myTourService.getTourInfoByArea(areaCode, sigunguCode);
     }
 
+    // 여행 목록 조회
+    @GetMapping("/list")
+    public ResponseEntity<List<MyTourDetailResponse>> getMyTours(@RequestParam Long userId) {
+        List<MyTourDetailResponse> tours = myTourService.getTourDetailsByUserId(userId);
+        return ResponseEntity.ok(tours);
+    }
+
+
     //여행일정 생성
     @PostMapping("/create")
     public MyTour createMyTour(@RequestBody MyTourCreatedRequest request){
@@ -56,7 +65,6 @@ public class MyTourController {
     public MyTour updateMyTour(@PathVariable Long id, @RequestBody MyTourCreatedRequest request) {
         return myTourService.updateTour(id, request);
     }
-
 
     //여행일정 삭제
     @DeleteMapping("/{id}")
