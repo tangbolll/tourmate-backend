@@ -3,14 +3,10 @@ package Tourmate.accompany.service;
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.domain.User;
-import Tourmate.accompany.dto.MyTourCreatedRequest;
-import Tourmate.accompany.dto.ScheduleCreateRequest;
-import Tourmate.accompany.repository.MyTourRepository;
-import Tourmate.accompany.repository.UserRepository;
-import Tourmate.accompany.domain.MyTour;
-import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.MyTourBriefResponse;
 import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourDetailResponse;
+import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -198,5 +194,12 @@ public class MyTourService {
         MyTour target=myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("투어가 존재하지 않습니다."));
         myTourRepository.delete(target);
+    }
+
+    public List<MyTourBriefResponse> getMyToursBrief(Long userId) {
+        List<MyTour> myTours = myTourRepository.findByOwnerUserId(userId);
+        return myTours.stream()
+                .map(tour -> new MyTourBriefResponse(tour.getId(), tour.getStartDate(), tour.getEndDate()))
+                .collect(Collectors.toList());
     }
 }

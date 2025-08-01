@@ -4,8 +4,12 @@ import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.AccompanyDetailResponse; // Import AccompanyDetailResponse
 import Tourmate.accompany.repository.AccompanyRepository;
+import Tourmate.accompany.repository.AccompanyLikeRepository;
+import Tourmate.accompany.repository.AccompanyStatusRepository;
+import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.UserRepository;
 import Tourmate.accompany.service.AccompanyService;
+import Tourmate.accompany.service.MyTourService;
 import Tourmate.accompany.service.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,7 +25,16 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotNull; // Import assertNotNull
 import static org.junit.jupiter.api.Assertions.assertFalse; // Import assertFalse
 
-@SpringBootTest
+@SpringBootTest(classes = {
+    AccompanyService.class, 
+    UserService.class, 
+    MyTourService.class, 
+    AccompanyRepository.class, 
+    UserRepository.class, 
+    MyTourRepository.class, 
+    AccompanyLikeRepository.class, 
+    AccompanyStatusRepository.class
+})
 @Transactional
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 public class AccompanyApplicationTests {
@@ -32,6 +45,8 @@ public class AccompanyApplicationTests {
 	private UserRepository userRepository;
 	@Autowired
 	private AccompanyService accompanyService;
+	@Autowired
+	private MyTourService myTourService;
 
 	@Test
 	void saveUserTest() {

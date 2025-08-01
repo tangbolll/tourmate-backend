@@ -6,6 +6,7 @@ import Tourmate.accompany.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -13,4 +14,5 @@ public interface AccompanyLikeRepository extends JpaRepository<AccompanyLike, Lo
     Optional<AccompanyLike> findByUserAndAccompany(User user, Accompany accompany);
     long countByAccompany(Accompany accompany);
     boolean existsByUserAndAccompany(User user, Accompany accompany);
+    List<AccompanyLike> findByUser(User user);
 }

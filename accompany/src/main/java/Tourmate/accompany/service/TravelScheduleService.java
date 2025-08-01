@@ -3,6 +3,7 @@ package Tourmate.accompany.service;
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.dto.ScheduleCreateRequest;
+import Tourmate.accompany.dto.ScheduleDetailResponse;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.DistanceCacheRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -140,6 +142,12 @@ public class TravelScheduleService {
     //스케줄 날짜로 조회
     public List<TravelSchedule> getSchedulesByDate(Long travelId, LocalDate date) {
         return travelScheduleRepository.findByTravelIdAndDate(travelId, date);
+    }
+
+    public List<ScheduleDetailResponse> getSchedulesByTravelId(Long travelId) {
+        return travelScheduleRepository.findByTravelId(travelId).stream()
+                .map(ScheduleDetailResponse::new)
+                .collect(Collectors.toList());
     }
 
 }
