@@ -454,7 +454,7 @@ public class AccompanyService {
                     Accompany accompany = app.getAccompany();
                     AccompanyDetailResponse dto = new AccompanyDetailResponse(accompany);
                     // 신청 상태 추가
-                    dto.setStatus(app.getStatus().name()); // AccompanyDetailResponse에 status 필드 추가 필요
+                    dto.setUserApplicationStatus(app.getStatus().name()); // 사용자의 신청 상태 추가
                     return dto;
                 })
                 .collect(Collectors.toList());

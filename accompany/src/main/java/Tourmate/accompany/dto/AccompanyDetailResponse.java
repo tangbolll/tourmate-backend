@@ -1,5 +1,3 @@
-
-
 package Tourmate.accompany.dto;
 
 import Tourmate.accompany.domain.Accompany;
@@ -46,7 +44,8 @@ public class AccompanyDetailResponse {
     private LocalDateTime postDate;
     private LocalDateTime updateDate;
     private Long views = 0L;
-    private String status; // 동행 신청 상태 필드 추가
+    private String userApplicationStatus; // 사용자의 신청 상태 필드
+    private String accompanyStatus; // 동행 자체의 상태 필드
     
 
     public AccompanyDetailResponse(Accompany accompany) {
@@ -87,7 +86,7 @@ public class AccompanyDetailResponse {
             this.postDate = accompany.getPostDate();
             this.updateDate = accompany.getUpdateDate();
             this.views = accompany.getViews();
-            
+            this.accompanyStatus = accompany.getStatus().name(); // 동행 자체의 상태 매핑
             
         } catch (Exception e) {
             System.err.println("❌ AccompanyDetailResponse 생성 중 오류: " + e.getMessage());
@@ -95,5 +94,10 @@ public class AccompanyDetailResponse {
             System.err.println("❌ Host 정보: " + accompany.getHost());
             throw e;
         }
+    }
+
+    // 사용자의 신청 상태를 설정하는 setter (AccompanyService에서 사용)
+    public void setUserApplicationStatus(String userApplicationStatus) {
+        this.userApplicationStatus = userApplicationStatus;
     }
 }
