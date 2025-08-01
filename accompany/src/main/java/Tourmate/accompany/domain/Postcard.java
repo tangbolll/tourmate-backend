@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import jakarta.persistence.*;
+
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -22,32 +24,50 @@ public class Postcard {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "mytour_id")
-    private MyTour myTour;
+    @JoinColumn(name = "folder_id")
+    private PostcardFolder folder;
 
+    // 아래 3개 변수는 공유엽서(isFavorite == True)일 때만 필요
     private String title;
+    private LocalDate startDate;
+    private LocalDate endDate;
+
     private String content;
     private String imageUrl;
+    private Long postcardType;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    public static Postcard createPostcard(User user, MyTour myTour, String title, String content, String imageUrl) {
+    private boolean isFavorite;
+
+    public static Postcard createPostcard(User user, PostcardFolder folder, String content, String imageUrl, Long postcardType) {
         Postcard postcard = new Postcard();
         postcard.user = user;
-        postcard.myTour = myTour;
-        postcard.title = title;
+        postcard.folder = folder;
         postcard.content = content;
         postcard.imageUrl = imageUrl;
+        postcard.postcardType = postcardType;
         postcard.createdAt = LocalDateTime.now();
         postcard.updatedAt = LocalDateTime.now();
         return postcard;
     }
 
-    public void updatePostcard(String title, String content, String imageUrl) {
-        this.title = title;
-        this.content = content;
-        this.imageUrl = imageUrl;
+    // 즐겨찾기
+    public void toggleFavorite() {
+        this.isFavorite = !this.isFavorite;
         this.updatedAt = LocalDateTime.now();
     }
+
+    public void updatePostcard(String title, LocalDate startDate, LocalDate endDate, String content, String imageUrl, Long postcardType) {
+        this.title = title;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.content = content;
+        this.imageUrl = imageUrl;
+        this.postcardType = postcardType;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+
 }

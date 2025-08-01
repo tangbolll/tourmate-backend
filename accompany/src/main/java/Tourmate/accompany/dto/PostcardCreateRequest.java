@@ -4,7 +4,7 @@ import lombok.Data;
 
 @Data
 public class PostcardCreateRequest {
-    private String title;
     private String content;
     private String imageUrl;
+    private Long postcardType;
 }
