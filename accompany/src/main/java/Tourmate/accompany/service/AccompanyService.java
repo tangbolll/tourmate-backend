@@ -271,6 +271,7 @@ public class AccompanyService {
         accompany.setPostDate(LocalDateTime.now());
         accompany.setUpdateDate(LocalDateTime.now());
         accompany.setViews(0);
+        accompany.setStatus(Accompany.AccompanyStatus.RECRUITING);
 
 
         // // 채팅방 연결
