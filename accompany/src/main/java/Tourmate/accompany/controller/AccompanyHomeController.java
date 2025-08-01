@@ -16,8 +16,9 @@ import org.springframework.http.HttpStatus; // Import HttpStatus
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.http.MediaType; 
+import org.springframework.http.MediaType;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -56,13 +57,31 @@ public class AccompanyHomeController {
         return new AccompanyHomeResponse(myAccompanies, feed);
     }
     // 내가 만든 동행 (예외처리 나중에)
+    // @GetMapping("/my/{userId}")
+    // public List<AccompanyDetailResponse> getMyCreatedAccompanies(@PathVariable Long userId) { // 반환 타입을 DTO 리스트로 변경
+    //     System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
+    //     List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId); // 수정된 서비스 메서드 호출
+    //     System.out.println("내가 만든 동행 요청 처리 완료");
+    //     return myAccompanies;
+    // }
     @GetMapping("/my/{userId}")
-    public List<AccompanyDetailResponse> getMyCreatedAccompanies(@PathVariable Long userId) { // 반환 타입을 DTO 리스트로 변경
-        System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
-        List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId); // 수정된 서비스 메서드 호출
-        System.out.println("내가 만든 동행 요청 처리 완료");
-        return myAccompanies;
-    }
+    public List<AccompanyDetailResponse> getMyCreatedAccompanies(@PathVariable Long userId) {
+    System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
+    
+    // 🔥 최신순 정렬 추가
+    List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId)
+            .stream()
+            .sorted((a, b) -> {
+                // postDate 기준 최신순 정렬 (내림차순)
+                LocalDateTime dateA = a.getPostDate() != null ? a.getPostDate() : LocalDateTime.MIN;
+                LocalDateTime dateB = b.getPostDate() != null ? b.getPostDate() : LocalDateTime.MIN;
+                return dateB.compareTo(dateA);
+            })
+            .collect(Collectors.toList());
+    
+    System.out.println("내가 만든 동행 요청 처리 완료 (최신순 정렬)");
+    return myAccompanies;
+}
 
     // 동행 상세
     @GetMapping("/AccompanyPost")
