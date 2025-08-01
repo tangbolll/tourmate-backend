@@ -86,7 +86,12 @@ public class AccompanyDetailResponse {
             this.postDate = accompany.getPostDate();
             this.updateDate = accompany.getUpdateDate();
             this.views = accompany.getViews();
-            this.accompanyStatus = accompany.getStatus().name(); // 동행 자체의 상태 매핑
+            // this.accompanyStatus = accompany.getStatus().name(); // 동행 자체의 상태 매핑
+
+            // 동행 상태가 null인 경우 기본값 설정
+            this.accompanyStatus = accompany.getStatus() != null 
+            ? accompany.getStatus().name() 
+            : "RECRUITING"; 
             
         } catch (Exception e) {
             System.err.println("❌ AccompanyDetailResponse 생성 중 오류: " + e.getMessage());
