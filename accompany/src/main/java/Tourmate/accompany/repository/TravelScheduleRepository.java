@@ -8,4 +8,5 @@ import java.util.List;
 
 public interface TravelScheduleRepository extends JpaRepository<TravelSchedule, Long> {
     List<TravelSchedule> findByTravelIdAndDate(Long travelId, LocalDate date);
+    List<TravelSchedule> findByTravelId(Long travelId);
 }

@@ -460,4 +460,14 @@ public class AccompanyService {
                 })
                 .collect(Collectors.toList());
     }
+
+    public List<AccompanyDetailResponse> getLikedAccompanies(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        List<AccompanyLike> likedAccompanyLikes = accompanyLikeRepository.findByUser(user);
+        return likedAccompanyLikes.stream()
+                .map(AccompanyLike::getAccompany)
+                .map(AccompanyDetailResponse::new)
+                .collect(Collectors.toList());
+    }
 }

@@ -4,7 +4,13 @@ import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.domain.PostcardFolder;
 import Tourmate.accompany.domain.User;
-import Tourmate.accompany.dto.*;
+import Tourmate.accompany.dto.PostcardCreateRequest;
+import Tourmate.accompany.dto.PostcardFolderCreateRequest;
+import Tourmate.accompany.dto.PostcardFolderResponse;
+import Tourmate.accompany.dto.PostcardFolderUpdateRequest;
+import Tourmate.accompany.dto.PostcardResponse;
+import Tourmate.accompany.dto.PostcardSimpleResponse;
+import Tourmate.accompany.dto.PostcardUpdateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.PostcardFolderRepository;
 import Tourmate.accompany.repository.PostcardRepository;
@@ -16,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @Transactional(readOnly = true)
@@ -38,7 +47,13 @@ public class PostcardService {
         Postcard postcard = Postcard.createPostcard(user, folder, request.getContent(), request.getImageUrl(), request.getPostcardType());
         postcardRepository.save(postcard);
 
+
         return new PostcardResponse(postcard);
+    }
+
+    public Page<PostcardSimpleResponse> getPostcardFeed(Pageable pageable) {
+        Page<Postcard> postcards = postcardRepository.findAllByOrderByCreatedAtDesc(pageable);
+        return postcards.map(PostcardSimpleResponse::new);
     }
 
     // 엽서 생성(새 폴더에 추가), 엽서 폴더 생성
@@ -142,4 +157,13 @@ public class PostcardService {
         postcardFolderRepository.delete(folder);
     }
 
+
+    @Transactional
+    public void reportPostcard(Long postcardId, String reason) {
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
+        // 실제 신고 처리 로직 (예: 신고 테이블에 저장, 관리자에게 알림 등)
+        System.out.println("엽서 신고 접수: Postcard ID = " + postcardId + ", Reason = " + reason);
+        // TODO: 신고 내용을 데이터베이스에 저장하거나 관리자에게 알림을 보내는 로직 추가
+    }
 }

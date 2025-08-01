@@ -2,19 +2,35 @@ package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.ChatRoom;
-import Tourmate.accompany.dto.*;
+import Tourmate.accompany.domain.TravelSchedule;
+import Tourmate.accompany.dto.AccompanyCreateRequest;
+import Tourmate.accompany.dto.AccompanyDetailResponse;
+import Tourmate.accompany.dto.AccompanyHomeResponse;
+import Tourmate.accompany.dto.AccompanyLikeResponse;
+import Tourmate.accompany.dto.ChatMessageRequest;
+import Tourmate.accompany.dto.ChatMessageResponse;
+import Tourmate.accompany.dto.ChatRoomResponse;
+import Tourmate.accompany.dto.CommentCreateRequest;
+import Tourmate.accompany.dto.CommentResponse;
+import Tourmate.accompany.dto.MyTourBriefResponse;
+import Tourmate.accompany.dto.PostcardResponse;
+import Tourmate.accompany.dto.PostcardSimpleResponse;
+import Tourmate.accompany.dto.PostcardReportRequest;
+import Tourmate.accompany.dto.ScheduleDetailResponse;
 import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatMessageService;
 import Tourmate.accompany.service.ChatRoomService;
 import Tourmate.accompany.service.CommentService;
+import Tourmate.accompany.service.MyTourService;
+import Tourmate.accompany.service.PostcardService;
+import Tourmate.accompany.service.TravelScheduleService;
 import Tourmate.accompany.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpStatus; // Import HttpStatus
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.http.MediaType;
 
@@ -33,14 +49,20 @@ public class AccompanyHomeController {
     private final ChatMessageService chatMessageService;
     private final UserService userService;
     private final CommentService commentService;
+    private final MyTourService myTourService;
+    private final TravelScheduleService travelScheduleService;
+    private final PostcardService postcardService;
 
     // 생성자
-    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService, CommentService commentService) {
+    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService, CommentService commentService, MyTourService myTourService, TravelScheduleService travelScheduleService, PostcardService postcardService) {
         this.accompanyService = accompanyService;
         this.chatRoomService = chatRoomService;
         this.chatMessageService = chatMessageService;
         this.userService = userService;
         this.commentService = commentService;
+        this.myTourService = myTourService;
+        this.travelScheduleService = travelScheduleService;
+        this.postcardService = postcardService;
     }
 
     // 동행 홈
@@ -55,6 +77,38 @@ public class AccompanyHomeController {
                 .collect(Collectors.toList());
         System.out.println("요청 처리 완료");
         return new AccompanyHomeResponse(myAccompanies, feed);
+    }
+
+    @GetMapping("/my-tours/brief")
+    public List<MyTourBriefResponse> getMyToursBrief(@RequestParam Long userId) {
+        return myTourService.getMyToursBrief(userId);
+    }
+
+    @GetMapping("/schedule-detail/{travelId}")
+    public List<ScheduleDetailResponse> getScheduleDetail(@PathVariable Long travelId) {
+        return travelScheduleService.getSchedulesByTravelId(travelId);
+    }
+
+    @GetMapping("/postcards/feed")
+    public Page<PostcardSimpleResponse> getPostcardFeed(Pageable pageable) {
+        return postcardService.getPostcardFeed(pageable);
+    }
+
+    @GetMapping("/postcards/{postcardId}")
+    public PostcardResponse getPostcard(@PathVariable Long postcardId) {
+        return postcardService.getPostcard(postcardId);
+    }
+
+    @PostMapping("/postcards/{postcardId}/report")
+    public ResponseEntity<String> reportPostcard(@PathVariable Long postcardId, @RequestBody PostcardReportRequest request) {
+        try {
+            postcardService.reportPostcard(postcardId, request.getReason());
+            return ResponseEntity.ok("엽서 신고가 성공적으로 접수되었습니다.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("엽서 신고 중 오류가 발생했습니다: " + e.getMessage());
+        }
     }
     // 내가 만든 동행 (예외처리 나중에)
     // @GetMapping("/my/{userId}")
@@ -202,6 +256,11 @@ public class AccompanyHomeController {
     public ResponseEntity<List<AccompanyDetailResponse>> getMyApplications(@RequestParam Long id) {
         List<AccompanyDetailResponse> appliedAccompanies = accompanyService.findAppliedAccompanies(id);
         return ResponseEntity.ok(appliedAccompanies);
+    }
+
+    @GetMapping("/liked")
+    public List<AccompanyDetailResponse> getLikedAccompanies(@RequestParam Long userId) {
+        return accompanyService.getLikedAccompanies(userId);
     }
 
     // 동행 신청

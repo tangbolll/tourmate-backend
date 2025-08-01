@@ -4,6 +4,8 @@ import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.domain.PostcardFolder;
 import Tourmate.accompany.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -14,4 +16,6 @@ public interface PostcardRepository extends JpaRepository<Postcard, Long> {
     List<Postcard> findByUserAndIsFavoriteTrue(User user);
     List<Postcard> findByUser(User user);
     List<Postcard> findByFolderId(Long folderId);
+
+    Page<Postcard> findAllByOrderByCreatedAtDesc(Pageable pageable);
 }
