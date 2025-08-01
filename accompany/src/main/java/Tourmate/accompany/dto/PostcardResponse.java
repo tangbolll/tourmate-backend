@@ -1,29 +1,42 @@
 package Tourmate.accompany.dto;
 
 import Tourmate.accompany.domain.Postcard;
+import Tourmate.accompany.domain.PostcardFolder;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
 public class PostcardResponse {
     private Long postcardId;
+    private PostcardFolder folder;
+
+    // 아래 3개 변수는 공유엽서(isFavorite == True)일 때만
     private String title;
+    private LocalDate startDate;
+    private LocalDate endDate;
+
     private String content;
     private String imageUrl;
+    private Long postcardType;
     private Long userId;
     private String author;
-    private Long tourId;
     private LocalDateTime createdAt;
+    private boolean isFavorite;
 
     public PostcardResponse(Postcard postcard) {
         this.postcardId = postcard.getId();
+        this.folder = postcard.getFolder();
         this.title = postcard.getTitle();
+        this.startDate = postcard.getStartDate();
+        this.endDate = postcard.getEndDate();
         this.content = postcard.getContent();
         this.imageUrl = postcard.getImageUrl();
+        this.postcardType = postcard.getPostcardType();
         this.userId = postcard.getUser().getUserId();
         this.author = postcard.getUser().getNickname(); // Assuming User has a getNickname() method
-        this.tourId = postcard.getMyTour().getId();
         this.createdAt = postcard.getCreatedAt();
+        this.isFavorite = postcard.isFavorite();
     }
 }
