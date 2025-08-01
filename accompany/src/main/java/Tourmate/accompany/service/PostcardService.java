@@ -4,7 +4,13 @@ import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.domain.PostcardFolder;
 import Tourmate.accompany.domain.User;
-import Tourmate.accompany.dto.*;
+import Tourmate.accompany.dto.PostcardCreateRequest;
+import Tourmate.accompany.dto.PostcardFolderCreateRequest;
+import Tourmate.accompany.dto.PostcardFolderResponse;
+import Tourmate.accompany.dto.PostcardFolderUpdateRequest;
+import Tourmate.accompany.dto.PostcardResponse;
+import Tourmate.accompany.dto.PostcardSimpleResponse;
+import Tourmate.accompany.dto.PostcardUpdateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.PostcardFolderRepository;
 import Tourmate.accompany.repository.PostcardRepository;
@@ -41,12 +47,13 @@ public class PostcardService {
         Postcard postcard = Postcard.createPostcard(user, folder, request.getContent(), request.getImageUrl(), request.getPostcardType());
         postcardRepository.save(postcard);
 
+
+        return new PostcardResponse(postcard);
+    }
+
     public Page<PostcardSimpleResponse> getPostcardFeed(Pageable pageable) {
         Page<Postcard> postcards = postcardRepository.findAllByOrderByCreatedAtDesc(pageable);
         return postcards.map(PostcardSimpleResponse::new);
-    }
-
-        return new PostcardResponse(postcard);
     }
 
     // 엽서 생성(새 폴더에 추가), 엽서 폴더 생성

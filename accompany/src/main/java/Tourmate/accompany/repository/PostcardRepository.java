@@ -17,7 +17,5 @@ public interface PostcardRepository extends JpaRepository<Postcard, Long> {
     List<Postcard> findByUser(User user);
     List<Postcard> findByFolderId(Long folderId);
 
-    List<Postcard> findByMyTourId(Long tourId);
-
     Page<Postcard> findAllByOrderByCreatedAtDesc(Pageable pageable);
 }
