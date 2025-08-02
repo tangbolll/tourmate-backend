@@ -1,6 +1,7 @@
 package Tourmate.accompany.domain;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,6 +25,16 @@ public class User {
 
     @Column(unique = true)
     private String nickname;
+
+    @Column(unique = true)
+    private String phoneNumber;
+
+    @Column(unique = true)
+    private String username;
+
+    @ElementCollection
+    @Size(max = 4)
+    private List<String> tags;
 
     private String password;
     private String firstname;
