@@ -18,6 +18,7 @@ import lombok.Setter; // Setter import 추가
 public class AccompanyDetailResponse {
     private Long id;          // 동행 ID
     private Long userId;      // 호스트(사용자) ID
+    private String nickname;
     private String title;
     private String location;
     private String meetPlace;
@@ -56,6 +57,7 @@ public class AccompanyDetailResponse {
             // 호스트(사용자) ID 설정 - NULL 체크 중요!
             if (accompany.getHost() != null) {
                 this.userId = accompany.getHost().getUserId();
+                this.nickname = accompany.getHost().getNickname();
             } else {
                 this.userId = null;
                 System.out.println("⚠️ Host가 null인 동행: ID=" + accompany.getId());

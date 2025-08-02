@@ -20,4 +20,9 @@ public class ChatMessageResponse {
         this.content = message.getContent();
         this.sendTime = message.getSendTime();
     }
+
+    // ChatMessage 객체를 ChatMessageResponse로 변환하는 팩토리 메서드
+    public static ChatMessageResponse from(ChatMessage message) {
+        return new ChatMessageResponse(message);
+    }
 }

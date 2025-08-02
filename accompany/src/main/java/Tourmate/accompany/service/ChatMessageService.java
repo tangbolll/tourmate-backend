@@ -1,11 +1,17 @@
 package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.ChatMessage;
+import Tourmate.accompany.domain.ChatRoom;
+import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.ChatMessageRequest;
 import Tourmate.accompany.dto.ChatMessageResponse;
 import Tourmate.accompany.repository.ChatMessageRepository;
 import Tourmate.accompany.repository.ChatRoomRepository;
 import Tourmate.accompany.repository.UserRepository;
+import lombok.Builder;
+import lombok.Getter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,32 +25,39 @@ public class ChatMessageService {
     private final ChatMessageRepository chatMessageRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final UserRepository userRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    public ChatMessageService(ChatMessageRepository chatMessageRepository, ChatRoomRepository chatRoomRepository, UserRepository userRepository) {
+    @Autowired
+    public ChatMessageService(ChatMessageRepository chatMessageRepository,
+                              ChatRoomRepository chatRoomRepository,
+                              UserRepository userRepository,
+                              SimpMessagingTemplate messagingTemplate) {
         this.chatMessageRepository = chatMessageRepository;
         this.chatRoomRepository = chatRoomRepository;
         this.userRepository = userRepository;
-    }
-    public List<ChatMessage> getAllChatMessages(){
-        return chatMessageRepository.findAll();
+        this.messagingTemplate = messagingTemplate;
     }
 
-    public ChatMessage save(ChatMessage chatMessage) {
-        return chatMessageRepository.save(chatMessage);
-    }
+    public ChatMessageResponse sendMessage(Long roomId, ChatMessageRequest request) {
+        ChatRoom chatRoom = chatRoomRepository.findById(roomId)
+                .orElseThrow(() -> new IllegalArgumentException("채팅방을 찾을 수 없습니다: " + roomId));
 
-    public void sendMessage(Long roomId, ChatMessageRequest request) {
+        User sender = userRepository.findById(request.getSenderId())
+                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다: " + request.getSenderId()));
+
         ChatMessage chatMessage = new ChatMessage();
-        chatMessage.setChatRoom(chatRoomRepository.findById(roomId).orElse(null));
-        chatMessage.setSender(userRepository.findById(request.getSenderId()).orElse(null));
+        chatMessage.setChatRoom(chatRoom);
+        chatMessage.setSender(sender);
         chatMessage.setContent(request.getMessage());
-        chatMessage.setSendTime(LocalDateTime.now()); 
-        
+        chatMessage.setSendTime(LocalDateTime.now());
 
-        // 추가하는게 맞는건가?
-        // chatMessage.setId(request.getId());
+        ChatMessage saved = chatMessageRepository.save(chatMessage);
 
-        save(chatMessage);
-        return;
+        ChatMessageResponse response = ChatMessageResponse.from(saved);
+
+        messagingTemplate.convertAndSend("/topic/chatroom." + roomId, response);
+
+        return response;
     }
+
 }
