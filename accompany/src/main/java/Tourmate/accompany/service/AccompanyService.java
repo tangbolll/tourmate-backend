@@ -255,6 +255,7 @@ public class AccompanyService {
             });
 
         accompany.setHost(host);
+        accompany.getParticipants().add(host); // 호스트를 참여자에 추가
         accompany.setTitle(request.getTitle());
         accompany.setLocation(request.getLocation());
         accompany.setMeetPlace(request.getMeetPlace());
