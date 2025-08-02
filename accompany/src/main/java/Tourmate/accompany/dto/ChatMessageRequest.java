@@ -10,7 +10,7 @@ import lombok.AllArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ChatMessageRequest {
-    private Long id;    
+    private Long roomId;
     private Long senderId;
     private String message;
     

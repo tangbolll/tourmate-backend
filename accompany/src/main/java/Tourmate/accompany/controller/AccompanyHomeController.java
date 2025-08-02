@@ -45,8 +45,6 @@ import java.util.stream.Collectors;
 public class AccompanyHomeController {
 
     private final AccompanyService accompanyService;
-    private final ChatRoomService chatRoomService;
-    private final ChatMessageService chatMessageService;
     private final UserService userService;
     private final CommentService commentService;
     private final MyTourService myTourService;
@@ -56,8 +54,6 @@ public class AccompanyHomeController {
     // 생성자
     public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService, CommentService commentService, MyTourService myTourService, TravelScheduleService travelScheduleService, PostcardService postcardService) {
         this.accompanyService = accompanyService;
-        this.chatRoomService = chatRoomService;
-        this.chatMessageService = chatMessageService;
         this.userService = userService;
         this.commentService = commentService;
         this.myTourService = myTourService;
@@ -185,41 +181,6 @@ public class AccompanyHomeController {
     }
     // 동행 마감
 
-//     // 동행 채팅룸
-//     @GetMapping("/{accompanyId}/chatroom")
-//     public ChatRoomResponse getChatRoom(@PathVariable Long accompanyId) {
-//         return chatRoomService.getChatRoomByAccompanyId(accompanyId);
-//     }
-
-    // 동행 ID 기준 채팅방 조회 (postId → accompanyId로 명시적 매핑)
-    // 기존 getChatRoom 메서드를 수정해서 없으면 자동 생성
-    @GetMapping("/{postId}/chatroom")
-    public ChatRoomResponse getChatRoom(@PathVariable("postId") Long accompanyId) {
-        try {
-            // 먼저 기존 채팅방 찾기
-            return chatRoomService.getChatRoomByAccompanyId(accompanyId);
-        } catch (Exception e) {
-            // 없으면 자동 생성
-            System.out.println("채팅방이 없어서 새로 생성합니다: " + accompanyId);
-            return chatRoomService.createChatRoomForAccompany(accompanyId);
-        }
-    }
-
-    // 메시지 전송
-    @PostMapping("/chatroom/{roomId}/message")
-    public void sendMessage(@PathVariable Long roomId, @RequestBody ChatMessageRequest request) {
-        chatMessageService.sendMessage(roomId, request);
-    }
-    // 메시지 조회
-    @GetMapping("/chatroom/{roomId}/messages")
-    public List<ChatMessageResponse> getMessages(@PathVariable Long roomId) {
-        return chatRoomService.getMessages(roomId);
-    }
-    // 내가 속한 채팅방
-    @GetMapping("/my-chatrooms")
-    public List<ChatRoom> getMyChatRooms(@RequestParam Long id) {
-        return userService.getChatRoomsForUser(id);
-    }
 
     // 좋아요 추가/취소
     @PostMapping("/{accompanyId}/like")
