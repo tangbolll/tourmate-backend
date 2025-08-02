@@ -93,4 +93,39 @@ public class PostcardController {
         postcardService.deleteFolder(folderId);
         return ResponseEntity.noContent().build();
     }
+
+    // 엽서 스크랩
+    @PostMapping("/{postcardId}/scrap")
+    public ResponseEntity<Void> scrapPostcard(@PathVariable Long postcardId, @RequestParam Long userId) {
+        postcardService.scrapPostcard(userId, postcardId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 엽서 스크랩 취소
+    @DeleteMapping("/{postcardId}/scrap")
+    public ResponseEntity<Void> unscrapPostcard(@PathVariable Long postcardId, @RequestParam Long userId) {
+        postcardService.unscrapPostcard(userId, postcardId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 사용자가 스크랩한 엽서 목록 조회
+    @GetMapping("/users/{userId}/scrapped")
+    public ResponseEntity<List<PostcardSimpleResponse>> getScrappedPostcards(@PathVariable Long userId) {
+        List<PostcardSimpleResponse> scrappedPostcards = postcardService.getScrappedPostcards(userId);
+        return ResponseEntity.ok(scrappedPostcards);
+    }
+
+    // 엽서 좋아요
+    @PostMapping("/{postcardId}/like")
+    public ResponseEntity<Void> likePostcard(@PathVariable Long postcardId, @RequestParam Long userId) {
+        postcardService.likePostcard(userId, postcardId);
+        return ResponseEntity.noContent().build();
+    }
+
+    // 엽서 좋아요 취소
+    @DeleteMapping("/{postcardId}/like")
+    public ResponseEntity<Void> unlikePostcard(@PathVariable Long postcardId, @RequestParam Long userId) {
+        postcardService.unlikePostcard(userId, postcardId);
+        return ResponseEntity.noContent().build();
+    }
 }

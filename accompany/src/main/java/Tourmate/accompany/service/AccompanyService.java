@@ -159,8 +159,14 @@ public class AccompanyService {
 
 
     // 특정 동행 세부화면
+    @Transactional
     public Optional<Accompany> getAccompanyById(Long id) {
-        return accompanyRepository.findByIdWithDetails(id);
+        Optional<Accompany> accompanyOptional = accompanyRepository.findByIdWithDetails(id);
+        accompanyOptional.ifPresent(accompany -> {
+            accompany.incrementViews();
+            accompanyRepository.save(accompany); // 조회수 업데이트
+        });
+        return accompanyOptional;
     }
 
     // 동행 수정

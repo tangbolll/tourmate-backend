@@ -15,6 +15,10 @@ import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.PostcardFolderRepository;
 import Tourmate.accompany.repository.PostcardRepository;
 import Tourmate.accompany.repository.UserRepository;
+import Tourmate.accompany.repository.PostcardScrapRepository;
+import Tourmate.accompany.repository.PostcardLikeRepository;
+import Tourmate.accompany.domain.PostcardScrap;
+import Tourmate.accompany.domain.PostcardLike;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +38,8 @@ public class PostcardService {
     private final PostcardRepository postcardRepository;
     private final PostcardFolderRepository postcardFolderRepository;
     private final UserRepository userRepository;
+    private final PostcardScrapRepository postcardScrapRepository;
+    private final PostcardLikeRepository postcardLikeRepository;
 
     // 엽서 생성(기존 폴더에 추가)
     @Transactional
@@ -165,5 +171,68 @@ public class PostcardService {
         // 실제 신고 처리 로직 (예: 신고 테이블에 저장, 관리자에게 알림 등)
         System.out.println("엽서 신고 접수: Postcard ID = " + postcardId + ", Reason = " + reason);
         // TODO: 신고 내용을 데이터베이스에 저장하거나 관리자에게 알림을 보내는 로직 추가
+    }
+
+    // 엽서 스크랩
+    @Transactional
+    public void scrapPostcard(Long userId, Long postcardId) {
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."));
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
+
+        if (postcardScrapRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId).isPresent()) {
+            throw new IllegalStateException("이미 스크랩한 엽서입니다.");
+        }
+
+        PostcardScrap postcardScrap = PostcardScrap.createPostcardScrap(user, postcard);
+        postcardScrapRepository.save(postcardScrap);
+        postcard.incrementScrapCount(); // 스크랩 수 증가
+    }
+
+    // 엽서 스크랩 취소
+    @Transactional
+    public void unscrapPostcard(Long userId, Long postcardId) {
+        PostcardScrap postcardScrap = postcardScrapRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId)
+                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다."));
+
+        postcardScrapRepository.delete(postcardScrap);
+        postcardScrap.getPostcard().decrementScrapCount(); // 스크랩 수 감소
+    }
+
+    // 사용자가 스크랩한 엽서 목록 조회
+    @Transactional(readOnly = true)
+    public List<PostcardSimpleResponse> getScrappedPostcards(Long userId) {
+        List<PostcardScrap> scrappedPostcards = postcardScrapRepository.findByUser_UserId(userId);
+        return scrappedPostcards.stream()
+                .map(postcardScrap -> new PostcardSimpleResponse(postcardScrap.getPostcard()))
+                .collect(Collectors.toList());
+    }
+
+    // 엽서 좋아요
+    @Transactional
+    public void likePostcard(Long userId, Long postcardId) {
+        User user = userRepository.findByUserId(userId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."));
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
+
+        if (postcardLikeRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId).isPresent()) {
+            throw new IllegalStateException("이미 좋아요를 누른 엽서입니다.");
+        }
+
+        PostcardLike postcardLike = PostcardLike.createPostcardLike(user, postcard);
+        postcardLikeRepository.save(postcardLike);
+        postcard.incrementLikeCount(); // 좋아요 수 증가
+    }
+
+    // 엽서 좋아요 취소
+    @Transactional
+    public void unlikePostcard(Long userId, Long postcardId) {
+        PostcardLike postcardLike = postcardLikeRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId)
+                .orElseThrow(() -> new IllegalStateException("좋아요를 누르지 않은 엽서입니다."));
+
+        postcardLikeRepository.delete(postcardLike);
+        postcardLike.getPostcard().decrementLikeCount(); // 좋아요 수 감소
     }
 }

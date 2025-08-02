@@ -40,6 +40,8 @@ public class Postcard {
     private LocalDateTime updatedAt;
 
     private boolean isFavorite;
+    private int scrapCount; // 스크랩 횟수 추가
+    private int likeCount; // 좋아요 횟수 추가
 
     public static Postcard createPostcard(User user, PostcardFolder folder, String content, String imageUrl, Long postcardType) {
         Postcard postcard = new Postcard();
@@ -50,6 +52,8 @@ public class Postcard {
         postcard.postcardType = postcardType;
         postcard.createdAt = LocalDateTime.now();
         postcard.updatedAt = LocalDateTime.now();
+        postcard.scrapCount = 0; // 초기값 설정
+        postcard.likeCount = 0; // 초기값 설정
         return postcard;
     }
 
@@ -69,5 +73,23 @@ public class Postcard {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void incrementScrapCount() {
+        this.scrapCount++;
+    }
 
+    public void decrementScrapCount() {
+        if (this.scrapCount > 0) {
+            this.scrapCount--;
+        }
+    }
+
+    public void incrementLikeCount() {
+        this.likeCount++;
+    }
+
+    public void decrementLikeCount() {
+        if (this.likeCount > 0) {
+            this.likeCount--;
+        }
+    }
 }

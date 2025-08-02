@@ -40,6 +40,10 @@ public class Accompany {
     
     private int likeCount = 0;
 
+    public void incrementViews() {
+        this.views++;
+    }
+
     @Enumerated(EnumType.STRING)
     private AccompanyStatus status; // Add this field
 

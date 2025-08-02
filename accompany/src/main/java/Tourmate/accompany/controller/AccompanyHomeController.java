@@ -120,22 +120,22 @@ public class AccompanyHomeController {
     // }
     @GetMapping("/my/{userId}")
     public List<AccompanyDetailResponse> getMyCreatedAccompanies(@PathVariable Long userId) {
-    System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
-    
-    // 🔥 최신순 정렬 추가
-    List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId)
-            .stream()
-            .sorted((a, b) -> {
-                // postDate 기준 최신순 정렬 (내림차순)
-                LocalDateTime dateA = a.getPostDate() != null ? a.getPostDate() : LocalDateTime.MIN;
-                LocalDateTime dateB = b.getPostDate() != null ? b.getPostDate() : LocalDateTime.MIN;
-                return dateB.compareTo(dateA);
-            })
-            .collect(Collectors.toList());
-    
-    System.out.println("내가 만든 동행 요청 처리 완료 (최신순 정렬)");
-    return myAccompanies;
-}
+        System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
+
+        // 🔥 최신순 정렬 추가
+        List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId)
+                .stream()
+                .sorted((a, b) -> {
+                    // postDate 기준 최신순 정렬 (내림차순)
+                    LocalDateTime dateA = a.getPostDate() != null ? a.getPostDate() : LocalDateTime.MIN;
+                    LocalDateTime dateB = b.getPostDate() != null ? b.getPostDate() : LocalDateTime.MIN;
+                    return dateB.compareTo(dateA);
+                })
+                .collect(Collectors.toList());
+
+        System.out.println("내가 만든 동행 요청 처리 완료 (최신순 정렬)");
+        return myAccompanies;
+    }
 
     // 동행 상세
     @GetMapping("/AccompanyPost")
