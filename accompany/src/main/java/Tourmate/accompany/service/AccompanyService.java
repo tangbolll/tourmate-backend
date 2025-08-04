@@ -168,12 +168,28 @@ public class AccompanyService {
     }
     // 특정 동행 세부화면
     @Transactional
-    public Optional<Accompany> getAccompanyById(Long id) {
-        Optional<Accompany> accompanyOptional = accompanyRepository.findByIdWithDetails(id);
+    // public Optional<Accompany> getAccompanyById(Long id) {
+    //     Optional<Accompany> accompanyOptional = accompanyRepository.findByIdWithDetails(id);
+    //     accompanyOptional.ifPresent(accompany -> {
+    //         accompany.incrementViews();
+    //         accompanyRepository.save(accompany);
+    //     });
+    //     return accompanyOptional;
+    // }
+
+        public Optional<Accompany> getAccompanyById(Long postId) {
+        Optional<Accompany> accompanyOptional = accompanyRepository.findByIdWithImageUrls(postId);
+        
         accompanyOptional.ifPresent(accompany -> {
+            System.out.println("Image URLs size: " + (accompany.getImageUrls() != null ? accompany.getImageUrls().size() : "null"));
+            if (accompany.getImageUrls() != null) {
+                accompany.getImageUrls().forEach(url -> System.out.println("Image URL: " + url));
+            }
+            
             accompany.incrementViews();
             accompanyRepository.save(accompany);
         });
+        
         return accompanyOptional;
     }
     // 동행 수정
@@ -272,45 +288,46 @@ public class AccompanyService {
     /**
      * 동행 생성 메서드
      */
-    public Accompany createAccompany(AccompanyCreateRequest request) {
-        Accompany accompany = new Accompany();
-        // 호스트(사용자) 정보 설정
-        User host = userRepository.findById(request.getUserId())
-            .orElseGet(() -> {
-                User newUser = new User();
-                newUser.setNickname("사용자" + request.getUserId());
-                newUser.setGender("ALL");
-                newUser.setRegistrationDate(LocalDateTime.now());
-                return userRepository.save(newUser);
-            });
+    public Accompany createAccompany(AccompanyCreateRequest request, List<MultipartFile> images) {
+    Accompany accompany = new Accompany();
+    
+    // 호스트(사용자) 정보 설정
+    User host = userRepository.findById(request.getUserId())
+        .orElseGet(() -> {
+            User newUser = new User();
+            newUser.setNickname("사용자" + request.getUserId());
+            newUser.setGender("ALL");
+            newUser.setRegistrationDate(LocalDateTime.now());
+            return userRepository.save(newUser);
+        });
 
-        accompany.setHost(host);
-        accompany.getParticipants().add(host);
-        accompany.setTitle(request.getTitle());
-        accompany.setLocation(request.getLocation());
-        accompany.setMeetPlace(request.getMeetPlace());
-        accompany.setTripStartDate(request.getTravelStartDate());
-        accompany.setTripEndDate(request.getTravelEndDate());
-        accompany.setRecStartDate(request.getRecStartDate());
-        accompany.setRecEndDate(request.getRecEndDate());
-        accompany.setIntro(request.getIntro());
+    accompany.setHost(host);
+    accompany.getParticipants().add(host);
+    accompany.setTitle(request.getTitle());
+    accompany.setLocation(request.getLocation());
+    accompany.setMeetPlace(request.getMeetPlace());
+    accompany.setTripStartDate(request.getTravelStartDate());
+    accompany.setTripEndDate(request.getTravelEndDate());
+    accompany.setRecStartDate(request.getRecStartDate());
+    accompany.setRecEndDate(request.getRecEndDate());
+    accompany.setIntro(request.getIntro());
 
-        // 이미지 처리 (S3 업로드)
-        Set<String> imageUrls = saveImagesToS3(request.getImages());
-        accompany.setImageUrls(imageUrls);
+    // 이미지 처리 (S3 업로드)
+    Set<String> imageUrls = saveImagesToS3(images); // <-- 수정된 부분
+    accompany.setImageUrls(imageUrls);
 
-        accompany.setGender(request.getGender());
-        accompany.setAgeGroup(request.getAgeGroup());
-        accompany.setCategory(request.getCategory());
-        accompany.setTag(request.getTag());
-        accompany.setMaxRecruit(request.getMaxRecruit());
+    accompany.setGender(request.getGender());
+    accompany.setAgeGroup(request.getAgeGroup());
+    accompany.setCategory(request.getCategory());
+    accompany.setTag(request.getTag());
+    accompany.setMaxRecruit(request.getMaxRecruit());
 
-        accompany.setPostDate(LocalDateTime.now());
-        accompany.setUpdateDate(LocalDateTime.now());
-        accompany.setViews(0);
-        accompany.setStatus(Accompany.AccompanyStatus.RECRUITING);
+    accompany.setPostDate(LocalDateTime.now());
+    accompany.setUpdateDate(LocalDateTime.now());
+    accompany.setViews(0);
+    accompany.setStatus(Accompany.AccompanyStatus.RECRUITING);
 
-        return accompanyRepository.save(accompany);
+    return accompanyRepository.save(accompany);
     }
     
     /**

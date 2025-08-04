@@ -71,12 +71,10 @@ public class AccompanyDetailResponse {
             this.recStartDate = accompany.getRecStartDate();
             this.recEndDate = accompany.getRecEndDate();
             this.intro = accompany.getIntro();
-            String serverBaseUrl = "http://172.30.1.85:8080"; // 본인 IP로 변경 필요
+            // accompany.getImageUrls()가 null이 아닐 경우에만 변환
             this.images = accompany.getImageUrls() != null
-                ? accompany.getImageUrls().stream()
-                    .map(url -> url.startsWith("http") ? url : serverBaseUrl + url)
-                    .collect(Collectors.toList())
-                : new ArrayList<>();
+            ? new ArrayList<>(accompany.getImageUrls())
+            : new ArrayList<>();
             this.gender = accompany.getGender();
             this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new HashSet<>();
             this.category = accompany.getCategory() != null ? accompany.getCategory() : new HashSet<>();

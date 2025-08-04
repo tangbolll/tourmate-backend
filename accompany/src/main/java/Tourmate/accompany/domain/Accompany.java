@@ -50,7 +50,12 @@ public class Accompany {
     @ElementCollection
     private Set<String> ageGroup;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+        name = "accompany_image_urls",
+        joinColumns = @JoinColumn(name = "accompany_id")
+    )
+    @Column(name = "image_urls") 
     private Set<String> imageUrls = new HashSet<>();
 
     @ElementCollection
@@ -58,6 +63,8 @@ public class Accompany {
 
     @ElementCollection
     private Set<String> tag = new HashSet<>();
+
+    
 
     //관계 나중에 설정
 

@@ -32,6 +32,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.MediaType;
 
 import java.time.LocalDateTime;
@@ -135,65 +136,42 @@ public class AccompanyHomeController {
     }
 
     // 동행 상세
-    @GetMapping("/AccompanyPost")
+    @GetMapping(value = "/AccompanyPost")
     public ResponseEntity<AccompanyDetailResponse> getAccompanyDetailByQuery(@RequestParam Long postId) {
         System.out.println("상세 동행 요청 (쿼리): " + postId);
+        
         return accompanyService.getAccompanyById(postId)
                 .map(AccompanyDetailResponse::new)
-                .map(ResponseEntity::ok)
+                .map(response -> ResponseEntity.ok()
+                        .contentType(MediaType.APPLICATION_JSON)  // 강제로 설정
+                        .body(response))
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    public Optional<Accompany> getAccompanyDetailByQuery(
-        @RequestParam Long postId,
-        HttpServletRequest request) {
+    @PostMapping(value = "/create") // consumes 설정은 불필요할 수 있습니다.
+    public ResponseEntity<?> createAccompany(
+        @RequestPart(value = "request") AccompanyCreateRequest request,
+        @RequestPart(value = "images", required = false) List<MultipartFile> images) { // <--- 이 부분 추가
 
-        System.out.println("상세 동행 요청 (쿼리): " + postId);
+        try {
 
-        Optional<Accompany> accompany = accompanyService.getAccompanyById(postId);
+            
+            // 수정된 서비스 메서드 호출: request와 images를 모두 전달
+            Accompany newAccompany = accompanyService.createAccompany(request, images);
 
-        if (accompany.isPresent()) {
-            String baseUrl = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
-            System.out.println("🌐 Base URL: " + baseUrl);
-
-            Set<String> originalUrls = accompany.get().getImageUrls();
-            System.out.println("📷 원본 URLs: " + originalUrls);
-
-            Set<String> updatedImageUrls = originalUrls.stream()
-                .map(url -> {
-                    String result = url.startsWith("http") ? url : baseUrl + url;
-                    System.out.println("🔄 변환: " + url + " → " + result);
-                    return result;
-                })
-                .collect(Collectors.toSet());
-
-            accompany.get().setImageUrls(updatedImageUrls);
-            System.out.println("✅ 최종 URLs: " + updatedImageUrls);
+            return ResponseEntity.ok().body(Map.of(
+                "success", true,
+                "message", "동행이 성공적으로 생성되었습니다.",
+                "accompanyId", newAccompany.getId(),
+                "title", newAccompany.getTitle()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", e.getMessage()
+            ));
         }
-
-        return accompany;
     }
-
-@PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-public ResponseEntity<?> createAccompany(@ModelAttribute AccompanyCreateRequest request) {
-    try {
-        Accompany newAccompany = accompanyService.createAccompany(request);
-
-        return ResponseEntity.ok().body(Map.of(
-            "success", true,
-            "message", "동행이 성공적으로 생성되었습니다.",
-            "accompanyId", newAccompany.getId(),
-            "title", newAccompany.getTitle()
-        ));
-    } catch (Exception e) {
-        return ResponseEntity.badRequest().body(Map.of(
-            "success", false,
-            "message", e.getMessage()
-        ));
-    }
-}
-    // 동행 마감
-
 
     // 좋아요 추가/취소
     @PostMapping("/{accompanyId}/like")

@@ -5,41 +5,51 @@ import Tourmate.accompany.domain.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
 public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
+       
     Accompany findByTitle(String title);
 
     List<Accompany> findByTitleLike(String title);
-    List<Accompany> findByHost(User host);
+    List<Accompany> findByHost(User host);           
 
-    // 모든 Accompany와 연관된 컬렉션들을 한 번에 페치 조인
+    // 모든 세부사항과 함께 조회 (파라미터 제거)
     @Query("SELECT a FROM Accompany a " +
            "JOIN FETCH a.host " +
            "LEFT JOIN FETCH a.imageUrls " +
            "LEFT JOIN FETCH a.ageGroup " +
            "LEFT JOIN FETCH a.category " +
            "LEFT JOIN FETCH a.tag " +
-           
            "LEFT JOIN FETCH a.participants " +
            "LEFT JOIN FETCH a.applicants")
     List<Accompany> findAllWithDetails();
 
-    // 특정 Accompany와 연관된 컬렉션들을 한 번에 페치 조인
+    // imageUrls만 포함한 조회 메서드 추가
+    @Query("SELECT a FROM Accompany a " +
+           "JOIN FETCH a.host " +
+           "LEFT JOIN FETCH a.imageUrls " +
+           "WHERE a.id = :id")
+    Optional<Accompany> findByIdWithImageUrls(@Param("id") Long id);
+    
+    // 기존 findByIdWithDetails는 그대로 유지
     @Query("SELECT a FROM Accompany a " +
            "JOIN FETCH a.host " +
            "LEFT JOIN FETCH a.imageUrls " +
            "LEFT JOIN FETCH a.ageGroup " +
            "LEFT JOIN FETCH a.category " +
            "LEFT JOIN FETCH a.tag " +
-           
            "LEFT JOIN FETCH a.participants " +
            "LEFT JOIN FETCH a.applicants " +
            "WHERE a.id = :id")
     Optional<Accompany> findByIdWithDetails(@Param("id") Long id);
+    
 
     // 특정 호스트가 만든 동행과 연관된 컬렉션들을 한 번에 페치 조인
     @Query("SELECT a FROM Accompany a " +
