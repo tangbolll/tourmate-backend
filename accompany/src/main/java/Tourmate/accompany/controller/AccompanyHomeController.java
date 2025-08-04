@@ -38,6 +38,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -173,12 +174,24 @@ public class AccompanyHomeController {
         return accompany;
     }
 
-    @PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Accompany createAccompany(@ModelAttribute AccompanyCreateRequest request) {
-        // 원래 로직 그대로 사용
-        Accompany newaccompany = accompanyService.createAccompany(request);
-        return newaccompany;
+@PostMapping(value = "/create", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+public ResponseEntity<?> createAccompany(@ModelAttribute AccompanyCreateRequest request) {
+    try {
+        Accompany newAccompany = accompanyService.createAccompany(request);
+
+        return ResponseEntity.ok().body(Map.of(
+            "success", true,
+            "message", "동행이 성공적으로 생성되었습니다.",
+            "accompanyId", newAccompany.getId(),
+            "title", newAccompany.getTitle()
+        ));
+    } catch (Exception e) {
+        return ResponseEntity.badRequest().body(Map.of(
+            "success", false,
+            "message", e.getMessage()
+        ));
     }
+}
     // 동행 마감
 
 

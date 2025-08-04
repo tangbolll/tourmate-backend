@@ -7,13 +7,17 @@ import Tourmate.accompany.dto.AccompanyCreateRequest;
 import Tourmate.accompany.dto.AccompanyDetailResponse;
 import Tourmate.accompany.repository.AccompanyLikeRepository;
 import Tourmate.accompany.repository.AccompanyRepository;
-//import Tourmate.accompany.repository.MemoryAccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
 import Tourmate.accompany.repository.AccompanyStatusRepository;
 import Tourmate.accompany.domain.AccompanyStatus;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.beans.factory.annotation.Value; // ← 추가!
+
+// AWS S3 관련 import
+import io.awspring.cloud.s3.S3Template;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -24,29 +28,41 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.UUID;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.io.IOException;
-
-import static java.util.Arrays.stream;
 
 @Service
 @Transactional
 public class AccompanyService {
+    
+    // Repository 필드들
     private final AccompanyRepository accompanyRepository;
     private final UserRepository userRepository;
     private final AccompanyLikeRepository accompanyLikeRepository;
     private final AccompanyStatusRepository accompanyStatusRepository;
+    
+    // S3 관련 필드들
+    private final S3Template s3Template;
 
-    public AccompanyService(AccompanyRepository accompanyRepository, UserRepository userRepository, AccompanyLikeRepository accompanyLikeRepository, AccompanyStatusRepository accompanyStatusRepository) {
+    @Value("${spring.cloud.aws.s3.bucket}")
+    private String bucketName;
+
+    @Value("${spring.cloud.aws.s3.url}")
+    private String s3Url; // S3 URL 필드 추가
+
+    // 생성자
+    public AccompanyService(AccompanyRepository accompanyRepository, 
+                           UserRepository userRepository, 
+                           AccompanyLikeRepository accompanyLikeRepository, 
+                           AccompanyStatusRepository accompanyStatusRepository,
+                           S3Template s3Template) {
         this.accompanyRepository = accompanyRepository;
         this.userRepository = userRepository;
         this.accompanyLikeRepository = accompanyLikeRepository;
         this.accompanyStatusRepository = accompanyStatusRepository;
+        this.s3Template = s3Template;
     }
 
+    // 기존 메서드
     public List<Accompany> getAllAccompanies() {
         return accompanyRepository.findAllWithDetails();
     }
@@ -54,19 +70,15 @@ public class AccompanyService {
     public Accompany save(Accompany accompany){
         return accompanyRepository.save(accompany);
     }
-
     // 동행 제목으로 검색
     public List<Accompany> searchByKeyword(String keyword) {
         return accompanyRepository.findByTitleLike(keyword);
     }
-
-    // 동행 필터링
-
+    // 동행 필터링 메서드들
     public static boolean hasIntersection(Set<String> set1, List<String> list2) {
         return set1.stream().anyMatch(list2::contains);
     }
-
-    // List<String>을 받는 오버로드된 메서드 추가
+    //List<String>을 받는 오버로드된 메서드 추가
     public static boolean hasIntersection(List<String> list1, List<String> list2) {
         return list1.stream().anyMatch(list2::contains);
     }
@@ -76,12 +88,14 @@ public class AccompanyService {
                 .filter(accompany -> accompany.getLocation().equals(location))
                 .collect(Collectors.toList());
     }
+
     public List<Accompany> filterAccompanyDate(List<Accompany> list, LocalDate startDate, LocalDate endDate) {
         return list.stream()
                 .filter(accompany -> !accompany.getTripEndDate().isBefore(startDate))
                 .filter(accompany -> !accompany.getTripEndDate().isAfter(endDate))
                 .collect(Collectors.toList());
     }
+
     public List<Accompany> filterAccompanyGender(List<Accompany> list, String gender) {
         return list.stream()
                 .filter(accompany -> accompany.getGender().equals(gender))
@@ -117,10 +131,8 @@ public class AccompanyService {
         if (!category.isEmpty()) {
             list = filterAccompanyCategory(list, category);
         }
-
         return list;
     }
-
     // 내가 만든 동행
     public List<AccompanyDetailResponse> findMyCreatedAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
@@ -134,8 +146,7 @@ public class AccompanyService {
             return Collections.emptyList();
         }
     }
-
-    // 내가 참여중인 동행
+    // 내가 참여한 동행
     public Set<Accompany> findParticipatingAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
         if (userOpt.isPresent()) {
@@ -145,7 +156,6 @@ public class AccompanyService {
             return Collections.emptySet();
         }
     }
-
     // 내가 신청한 동행
     public Set<Accompany> findApplyingAccompanies(Long userId) {
         Optional<User> userOpt = userRepository.findById(userId);
@@ -156,25 +166,21 @@ public class AccompanyService {
             return Collections.emptySet();
         }
     }
-
-
     // 특정 동행 세부화면
     @Transactional
     public Optional<Accompany> getAccompanyById(Long id) {
         Optional<Accompany> accompanyOptional = accompanyRepository.findByIdWithDetails(id);
         accompanyOptional.ifPresent(accompany -> {
             accompany.incrementViews();
-            accompanyRepository.save(accompany); // 조회수 업데이트
+            accompanyRepository.save(accompany);
         });
         return accompanyOptional;
     }
-
     // 동행 수정
     public Accompany updateAccompany(Long id, Accompany updated) {
         Accompany existing = accompanyRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
-
-        // 필요한 필드만 업데이트
+        // 필요한 필드만 업데이트 
         existing.setTitle(updated.getTitle());
         existing.setLocation(updated.getLocation());
         existing.setTripStartDate(updated.getTripStartDate());
@@ -191,60 +197,84 @@ public class AccompanyService {
         return existing;
     }
 
-    
+    /**
+     * S3에 이미지 업로드 (S3Template 사용)
+     */
+    private Set<String> saveImagesToS3(List<MultipartFile> images) {
+        Set<String> imageUrls = new HashSet<>();
 
-   private Set<String> saveImages(List<MultipartFile> images) {
-    Set<String> imageUrls = new HashSet<>();
+        if (images == null || images.isEmpty()) {
+            return imageUrls;
+        }
 
-    if (images == null || images.isEmpty()) {
+        for (MultipartFile image : images) {
+            try {
+                if (!isValidImageFile(image)) {
+                    throw new RuntimeException("유효하지 않은 이미지 파일: " + image.getOriginalFilename());
+                }
+                
+                String fileName = generateFileName(image.getOriginalFilename());
+                String key = "accompany/images/" + fileName;
+
+                // S3Template을 사용한 간단한 업로드
+                s3Template.upload(bucketName, key, image.getInputStream());
+
+                String imageUrl = s3Url + key;
+                imageUrls.add(imageUrl);
+
+            } catch (IOException e) {
+                throw new RuntimeException("S3 이미지 업로드 실패: " + e.getMessage(), e);
+            }
+        }
+
         return imageUrls;
     }
 
-    for (MultipartFile image : images) {
+    /**
+     * 파일 유효성 검사
+     */
+    private boolean isValidImageFile(MultipartFile file) {
+        if (file.isEmpty()) {
+            return false;
+        }
+        
+        String contentType = file.getContentType();
+        return contentType != null && 
+               (contentType.equals("image/jpeg") || 
+                contentType.equals("image/png") || 
+                contentType.equals("image/jpg") ||
+                contentType.equals("image/webp"));
+    }
+    
+    /**
+     * 고유한 파일명 생성
+     */
+    private String generateFileName(String originalFilename) {
+        String extension = "";
+        if (originalFilename != null && originalFilename.contains(".")) {
+            extension = originalFilename.substring(originalFilename.lastIndexOf("."));
+        }
+        return UUID.randomUUID().toString() + extension;
+    }
+    
+    /**
+     * S3에서 파일 삭제 (S3Template 사용)
+     */
+    private void deleteFileFromS3(String fileUrl) {
         try {
-            // 파일 이름 생성
-            String fileName = UUID.randomUUID().toString() + "_" + image.getOriginalFilename();
-
-            // 저장 경로 설정
-            String uploadDir = "../uploads/images/";
-            Path uploadPath = Paths.get(uploadDir);
-
-            // 디렉토리가 없으면 생성
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
-            }
-
-            // 파일 저장
-            Path filePath = uploadPath.resolve(fileName);
-            Files.copy(image.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
-
-            // 절대 경로 URL 생성
-            // String serverBaseUrl = "http://192.168.35.218:8080"; // 본인 IP로 변경
-            String imageUrl = "/uploads/images/" + fileName;
-            imageUrls.add(imageUrl);
-
-        } catch (IOException e) {
-            throw new RuntimeException("이미지 저장 실패: " + e.getMessage());
+            String key = fileUrl.replace(s3Url, "");
+            s3Template.deleteObject(bucketName, key);
+        } catch (Exception e) {
+            throw new RuntimeException("S3 파일 삭제 실패: " + e.getMessage(), e);
         }
     }
 
-    return imageUrls;
-    }
-
-    // 동행 생성
+    /**
+     * 동행 생성 메서드
+     */
     public Accompany createAccompany(AccompanyCreateRequest request) {
         Accompany accompany = new Accompany();
-        // # 백엔드 원래 코드
-        // accompany.setHost(userRepository.findById(request.getUserId()));
-        // accompany.setHost(
-        //         userRepository.findById(request.getUserId())
-        //                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."))
-        // );
-
-        // 유저없이 test 할 때 쓴 코드
-        // accompany.setHost(null); // 임시로 null 설정
-
-        // 사용자 처리
+        // 호스트(사용자) 정보 설정
         User host = userRepository.findById(request.getUserId())
             .orElseGet(() -> {
                 User newUser = new User();
@@ -255,7 +285,7 @@ public class AccompanyService {
             });
 
         accompany.setHost(host);
-        accompany.getParticipants().add(host); // 호스트를 참여자에 추가
+        accompany.getParticipants().add(host);
         accompany.setTitle(request.getTitle());
         accompany.setLocation(request.getLocation());
         accompany.setMeetPlace(request.getMeetPlace());
@@ -265,8 +295,8 @@ public class AccompanyService {
         accompany.setRecEndDate(request.getRecEndDate());
         accompany.setIntro(request.getIntro());
 
-        // 이미지 처리 (수정된 부분)
-        Set<String> imageUrls = saveImages(request.getImages());
+        // 이미지 처리 (S3 업로드)
+        Set<String> imageUrls = saveImagesToS3(request.getImages());
         accompany.setImageUrls(imageUrls);
 
         accompany.setGender(request.getGender());
@@ -280,16 +310,61 @@ public class AccompanyService {
         accompany.setViews(0);
         accompany.setStatus(Accompany.AccompanyStatus.RECRUITING);
 
-
-        // // 채팅방 연결
-        // ChatRoom chatRoom = new ChatRoom();
-        // accompany.setChatRoom(chatRoom);
-
         return accompanyRepository.save(accompany);
-
     }
+    
+    /**
+     * 동행 수정 메서드 (S3 지원)
+     */
+    public Accompany updateAccompany(Long id, Accompany updated, List<MultipartFile> newImages) {
+        Accompany existing = accompanyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
 
-    // 좋아요 토글
+        if (newImages != null && !newImages.isEmpty()) {
+            if (existing.getImageUrls() != null) {
+                for (String imageUrl : existing.getImageUrls()) {
+                    deleteFileFromS3(imageUrl);
+                }
+            }
+            
+            Set<String> newImageUrls = saveImagesToS3(newImages);
+            existing.setImageUrls(newImageUrls);
+        }
+
+        existing.setTitle(updated.getTitle());
+        existing.setLocation(updated.getLocation());
+        existing.setTripStartDate(updated.getTripStartDate());
+        existing.setTripEndDate(updated.getTripEndDate());
+        existing.setRecStartDate(updated.getRecStartDate());
+        existing.setRecEndDate(updated.getRecEndDate());
+        existing.setIntro(updated.getIntro());
+        existing.setGender(updated.getGender());
+        existing.setAgeGroup(updated.getAgeGroup());
+        existing.setCategory(updated.getCategory());
+        existing.setUpdateDate(LocalDateTime.now());
+
+        return accompanyRepository.save(existing);
+    }
+    
+    /**
+     * 동행 삭제 (S3 이미지도 함께 삭제)
+     */
+    public void deleteAccompany(Long id){
+        Accompany target = accompanyRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
+
+        if (target.getImageUrls() != null) {
+            for (String imageUrl : target.getImageUrls()) {
+                deleteFileFromS3(imageUrl);
+            }
+        }
+
+        List<AccompanyStatus> applications = accompanyStatusRepository.findByAccompanyId(id);
+        accompanyStatusRepository.deleteAll(applications);
+
+        accompanyRepository.delete(target);
+    }
+    // 좋아요 기능
     public boolean toggleLike(Long accompanyId, Long userId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
@@ -312,11 +387,10 @@ public class AccompanyService {
             accompany.setLikeCount(accompany.getLikeCount() + 1);
             isLiked = true;
         }
-        accompanyRepository.save(accompany); // 좋아요 수 업데이트
+        accompanyRepository.save(accompany);
         return isLiked;
     }
-
-    // 좋아요 상태 및 개수 조회
+    // 좋아요 개수 조회
     public int getLikeCount(Long accompanyId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
@@ -330,15 +404,13 @@ public class AccompanyService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return accompanyLikeRepository.existsByUserAndAccompany(user, accompany);
     }
-
     // 동행 신청
     public AccompanyStatus applyForAccompany(Long accompanyId, Long userId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        // 이미 신청했는지 확인
+        // 이미 신청한 동행인지 확인
         if (accompanyStatusRepository.findByAccompanyAndUser(accompany, user).isPresent()) {
             throw new IllegalStateException("User has already applied for this accompany.");
         }
@@ -346,12 +418,11 @@ public class AccompanyService {
         AccompanyStatus application = new AccompanyStatus();
         application.setAccompany(accompany);
         application.setUser(user);
-        application.setStatus(AccompanyStatus.ApplicationStatus.PENDING); // 초기 상태는 대기
+        application.setStatus(AccompanyStatus.ApplicationStatus.PENDING);
         application.setAppliedAt(LocalDateTime.now());
 
         return accompanyStatusRepository.save(application);
     }
-
     // 동행 신청 취소
     public void cancelApplication(Long accompanyId, Long userId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
@@ -363,14 +434,13 @@ public class AccompanyService {
                 .orElseThrow(() -> new IllegalArgumentException("Application not found"));
 
         if (application.getStatus() == AccompanyStatus.ApplicationStatus.ACCEPTED) {
-            // 이미 수락된 신청이라면, 동행 멤버에서도 제거
+            // 이미 승인된 신청이라면 동행 멤버에서도 제거
             accompany.getParticipants().remove(user);
             accompanyRepository.save(accompany);
         }
         application.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
         accompanyStatusRepository.save(application);
     }
-
     // 동행 수락 (호스트)
     public void acceptApplication(Long accompanyId, Long applicantId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
@@ -384,16 +454,14 @@ public class AccompanyService {
         if (application.getStatus() != AccompanyStatus.ApplicationStatus.PENDING) {
             throw new IllegalStateException("Application is not in PENDING status.");
         }
-
-        // 동행 멤버에 추가
+        // 신청을 수락하고 동행 멤버에 추가
         accompany.getParticipants().add(applicant);
         accompanyRepository.save(accompany);
 
         application.setStatus(AccompanyStatus.ApplicationStatus.ACCEPTED);
         accompanyStatusRepository.save(application);
     }
-
-    // 동행 거절 (호스트)
+    // 동행 신청 거절 (호스트)
     public void rejectApplication(Long accompanyId, Long applicantId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
@@ -410,7 +478,6 @@ public class AccompanyService {
         application.setStatus(AccompanyStatus.ApplicationStatus.REJECTED);
         accompanyStatusRepository.save(application);
     }
-
     // 동행 멤버 내보내기 (호스트)
     public void removeParticipant(Long accompanyId, Long participantId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
@@ -424,45 +491,30 @@ public class AccompanyService {
 
         accompany.getParticipants().remove(participant);
         accompanyRepository.save(accompany);
-
-        // 해당 멤버의 신청 상태를 CANCELLED로 변경 (선택 사항, 정책에 따라 다름)
+        // 해당 멤버의 신청 상태를 cancelleds로 변경
         Optional<AccompanyStatus> applicationOpt = accompanyStatusRepository.findByAccompanyAndUser(accompany, participant);
         applicationOpt.ifPresent(app -> {
             app.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
             accompanyStatusRepository.save(app);
         });
     }
-
     // 동행 마감 (호스트)
     public void closeAccompany(Long accompanyId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
 
-        accompany.setStatus(Accompany.AccompanyStatus.COMPLETED); // 또는 RECRUITING -> COMPLETED
+        accompany.setStatus(Accompany.AccompanyStatus.COMPLETED);
         accompanyRepository.save(accompany);
     }
 
-    // 동행 삭제 (기존 메서드 수정)
-    public void deleteAccompany(Long id){
-        Accompany target = accompanyRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다."));
-
-        // 관련된 모든 AccompanyApplication 삭제
-        List<AccompanyStatus> applications = accompanyStatusRepository.findByAccompanyId(id);
-        accompanyStatusRepository.deleteAll(applications);
-
-        accompanyRepository.delete(target);
-    }
-
-    // 사용자가 신청한 동행 목록 확인 (동행홈화면 - 동행상태 탭)
+    
     public List<AccompanyDetailResponse> findAppliedAccompanies(Long userId) {
         List<AccompanyStatus> applications = accompanyStatusRepository.findByUser_UserId(userId);
         return applications.stream()
                 .map(app -> {
                     Accompany accompany = app.getAccompany();
                     AccompanyDetailResponse dto = new AccompanyDetailResponse(accompany);
-                    // 신청 상태 추가
-                    dto.setUserApplicationStatus(app.getStatus().name()); // 사용자의 신청 상태 추가
+                    dto.setUserApplicationStatus(app.getStatus().name());
                     return dto;
                 })
                 .collect(Collectors.toList());
