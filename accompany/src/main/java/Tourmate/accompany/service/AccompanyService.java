@@ -10,6 +10,7 @@ import Tourmate.accompany.repository.AccompanyRepository;
 import Tourmate.accompany.repository.UserRepository;
 import Tourmate.accompany.repository.AccompanyStatusRepository;
 import Tourmate.accompany.domain.AccompanyStatus;
+import Tourmate.accompany.domain.AccompanyStatus.ApplicationStatus;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -546,4 +547,39 @@ public class AccompanyService {
                 .map(AccompanyDetailResponse::new)
                 .collect(Collectors.toList());
     }
+
+
+public List<AccompanyDetailResponse> findCompletedAccompanies(Long userId) {
+    return accompanyRepository.findCompletedAccompaniesForUser(
+        userId, 
+        Accompany.AccompanyStatus.COMPLETED,  // 내부 enum 사용
+        AccompanyStatus.ApplicationStatus.ACCEPTED
+    ).stream()
+    .map(AccompanyDetailResponse::new)
+    .collect(Collectors.toList());
+}
+
+public boolean canUserAccessChat(Long accompanyId, Long userId) {
+    Optional<Accompany> accompanyOpt = accompanyRepository.findById(accompanyId);
+    
+    if (accompanyOpt.isEmpty()) {
+        return false;
+    }
+    
+    Accompany accompany = accompanyOpt.get();
+    
+    // 내부 enum 사용
+    if (accompany.getStatus() != Accompany.AccompanyStatus.COMPLETED) {
+        return false;
+    }
+
+    if (accompany.getHost() != null && accompany.getHost().getUserId().equals(userId)) {
+        return true;
+    }
+
+    Optional<AccompanyStatus> statusOpt = accompanyStatusRepository.findByAccompanyAndUser(accompany, userRepository.findById(userId).orElse(null));
+    
+    return statusOpt.isPresent() && 
+           statusOpt.get().getStatus() == AccompanyStatus.ApplicationStatus.ACCEPTED;
+}
 }

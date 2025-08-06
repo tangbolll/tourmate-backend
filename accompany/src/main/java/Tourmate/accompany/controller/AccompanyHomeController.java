@@ -25,6 +25,7 @@ import Tourmate.accompany.service.MyTourService;
 import Tourmate.accompany.service.PostcardService;
 import Tourmate.accompany.service.TravelScheduleService;
 import Tourmate.accompany.service.UserService;
+import Tourmate.accompany.domain.AccompanyStatus;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.data.domain.Page;
@@ -148,7 +149,7 @@ public class AccompanyHomeController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PostMapping(value = "/create") // consumes 설정은 불필요할 수 있습니다.
+    @PostMapping(value = "/create")
     public ResponseEntity<?> createAccompany(
         @RequestPart(value = "request") AccompanyCreateRequest request,
         @RequestPart(value = "images", required = false) List<MultipartFile> images) { // <--- 이 부분 추가
@@ -291,4 +292,30 @@ public class AccompanyHomeController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         }
     }
+
+    // 채팅방 접근 권한 확인
+    @GetMapping("/{accompanyId}/chat-access")
+    public ResponseEntity<Map<String, Object>> checkChatAccess(@PathVariable Long accompanyId, @RequestParam Long userId) {
+        try {
+            boolean hasAccess = accompanyService.canUserAccessChat(accompanyId, userId);
+            Optional<Accompany> accompanyOpt = accompanyService.getAccompanyById(accompanyId);
+            
+            if (accompanyOpt.isPresent()) {
+                Accompany accompany = accompanyOpt.get();
+                return ResponseEntity.ok(Map.of(
+                    "canAccess", hasAccess,
+                    "isCompleted", accompany.getStatus() == Accompany.AccompanyStatus.COMPLETED,
+                    "isParticipant", hasAccess,
+                    "message", hasAccess ? "채팅 접근 가능" : "채팅 접근 불가"
+                ));
+            }
+            
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+}
+
+
 }
