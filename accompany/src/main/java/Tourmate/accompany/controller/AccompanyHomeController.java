@@ -138,13 +138,15 @@ public class AccompanyHomeController {
 
     // 동행 상세
     @GetMapping(value = "/AccompanyPost")
-    public ResponseEntity<AccompanyDetailResponse> getAccompanyDetailByQuery(@RequestParam Long postId) {
-        System.out.println("상세 동행 요청 (쿼리): " + postId);
+    public ResponseEntity<AccompanyDetailResponse> getAccompanyDetailByQuery(
+            @RequestParam Long postId, 
+            @RequestParam Long userId) { // userId 파라미터 추가
+        System.out.println("상세 동행 요청 (쿼리): postId=" + postId + ", userId=" + userId);
         
         return accompanyService.getAccompanyById(postId)
-                .map(AccompanyDetailResponse::new)
+                .map(accompany -> new AccompanyDetailResponse(accompany, userId)) // userId 전달
                 .map(response -> ResponseEntity.ok()
-                        .contentType(MediaType.APPLICATION_JSON)  // 강제로 설정
+                        .contentType(MediaType.APPLICATION_JSON)
                         .body(response))
                 .orElse(ResponseEntity.notFound().build());
     }

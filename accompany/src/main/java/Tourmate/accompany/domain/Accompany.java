@@ -45,7 +45,7 @@ public class Accompany {
     }
 
     @Enumerated(EnumType.STRING)
-    private AccompanyStatus status; // Add this field
+    private AccompanyStatus status; // 동행 상태 (RECRUITING, COMPLETED, CLOSED)
 
     @ElementCollection
     private Set<String> ageGroup;
@@ -64,7 +64,6 @@ public class Accompany {
     @ElementCollection
     private Set<String> tag = new HashSet<>();
 
-    
 
     //관계 나중에 설정
 
