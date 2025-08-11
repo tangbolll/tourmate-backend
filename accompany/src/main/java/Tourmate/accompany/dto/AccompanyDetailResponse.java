@@ -104,7 +104,8 @@ public class AccompanyDetailResponse {
     }
 
     // 🔥 사용자 신청 상태를 계산하는 헬퍼 메서드
-    private String calculateUserApplicationStatus(Accompany accompany, Long requestingUserId) {
+    // 🔥 calculateUserApplicationStatus 메서드 수정
+private String calculateUserApplicationStatus(Accompany accompany, Long requestingUserId) {
     System.out.println("🔍 calculateUserApplicationStatus 시작");
     System.out.println("  - accompanyId: " + accompany.getId());
     System.out.println("  - requestingUserId: " + requestingUserId);
@@ -115,47 +116,45 @@ public class AccompanyDetailResponse {
     }
     
     // 호스트인 경우
-    if (accompany.getHost() != null) {
-        System.out.println("  - hostId: " + accompany.getHost().getUserId());
-        if (accompany.getHost().getUserId().equals(requestingUserId)) {
-            System.out.println("  ✅ 호스트임 - 신청 상태 없음");
-            return null; // 호스트는 신청 상태가 없음
-        }
+    if (accompany.getHost() != null && accompany.getHost().getUserId().equals(requestingUserId)) {
+        System.out.println("  ✅ 호스트임 - 신청 상태 없음");
+        return null;
     }
     
-    // 이미 참가자인 경우
-    if (accompany.getParticipants() != null) {
-        System.out.println("  - 참가자 수: " + accompany.getParticipants().size());
-        accompany.getParticipants().forEach(p -> 
-            System.out.println("    참가자 ID: " + p.getUserId())
-        );
+    // 🔥 accompany_status 테이블에서 직접 조회
+    try {
+        // 이 부분은 Service나 Repository를 통해 조회해야 함
+        // DTO에서 직접 Repository 접근은 좋지 않으므로, Controller에서 처리하거나 Service 메서드로 분리 필요
         
-        boolean isParticipant = accompany.getParticipants().stream()
-                .anyMatch(participant -> participant.getUserId().equals(requestingUserId));
-        if (isParticipant) {
-            System.out.println("  ✅ 이미 참가자임 - ACCEPTED");
-            return "ACCEPTED";
-        }
-    }
-    
-    // 신청자인 경우
-    if (accompany.getApplicants() != null) {
-        System.out.println("  - 신청자 수: " + accompany.getApplicants().size());
-        accompany.getApplicants().forEach(a -> 
-            System.out.println("    신청자 ID: " + a.getUserId())
-        );
+        // 임시로 기존 로직 유지하되, 로그 추가
+        System.out.println("  ⚠️ accompany_status 테이블 확인 필요");
         
-        boolean isApplicant = accompany.getApplicants().stream()
-                .anyMatch(applicant -> applicant.getUserId().equals(requestingUserId));
-        if (isApplicant) {
-            System.out.println("  ✅ 신청자임 - PENDING");
-            return "PENDING";
+        // 기존 코드는 그대로 두고...
+        if (accompany.getParticipants() != null) {
+            boolean isParticipant = accompany.getParticipants().stream()
+                    .anyMatch(participant -> participant.getUserId().equals(requestingUserId));
+            if (isParticipant) {
+                System.out.println("  ✅ 이미 참가자임 - ACCEPTED");
+                return "ACCEPTED";
+            }
         }
+        
+        if (accompany.getApplicants() != null) {
+            boolean isApplicant = accompany.getApplicants().stream()
+                    .anyMatch(applicant -> applicant.getUserId().equals(requestingUserId));
+            if (isApplicant) {
+                System.out.println("  ✅ 신청자임 - PENDING");
+                return "PENDING";
+            }
+        }
+        
+        System.out.println("  ❌ 신청하지 않음 또는 CANCELLED - null");
+        return null;
+        
+    } catch (Exception e) {
+        System.err.println("상태 조회 중 오류: " + e.getMessage());
+        return null;
     }
-    
-    // 신청하지 않은 경우
-    System.out.println("  ❌ 신청하지 않음 - null");
-    return null;
 }
 
     // setter 메서드 (기존 호환성 유지)

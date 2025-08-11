@@ -408,6 +408,36 @@ public class AccompanyService {
         accompanyRepository.save(accompany);
         return isLiked;
     }
+
+    // 사용자 신청 상태 조회
+    public String getUserApplicationStatus(Long accompanyId, Long userId) {
+    try {
+        System.out.println("🔍 DB에서 실제 상태 조회: accompanyId=" + accompanyId + ", userId=" + userId);
+        
+        Accompany accompany = accompanyRepository.findById(accompanyId).orElse(null);
+        User user = userRepository.findById(userId).orElse(null);
+        
+        if (accompany == null || user == null) {
+            return null;
+        }
+        
+        Optional<AccompanyStatus> application = accompanyStatusRepository
+                .findByAccompanyAndUser(accompany, user);
+        
+        if (application.isPresent()) {
+            String status = application.get().getStatus().toString();
+            System.out.println("✅ DB에서 찾은 상태: " + status);
+            return status;
+        } else {
+            System.out.println("❌ DB에서 상태 없음");
+            return null;
+        }
+    } catch (Exception e) {
+        System.err.println("사용자 신청 상태 조회 중 오류: " + e.getMessage());
+        e.printStackTrace();
+        return null;
+    }
+}       
     // 좋아요 개수 조회
     public int getLikeCount(Long accompanyId) {
         Accompany accompany = accompanyRepository.findById(accompanyId)
@@ -428,11 +458,25 @@ public class AccompanyService {
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        // 이미 신청한 동행인지 확인
-        if (accompanyStatusRepository.findByAccompanyAndUser(accompany, user).isPresent()) {
-            throw new IllegalStateException("User has already applied for this accompany.");
+        
+        // 🔥 기존 신청 확인 - CANCELLED는 제외
+        Optional<AccompanyStatus> existingApplication = accompanyStatusRepository.findByAccompanyAndUser(accompany, user);
+        
+        if (existingApplication.isPresent()) {
+            AccompanyStatus.ApplicationStatus currentStatus = existingApplication.get().getStatus();
+            
+            // 🔥 CANCELLED가 아닌 경우만 "이미 신청함" 에러
+            if (currentStatus != AccompanyStatus.ApplicationStatus.CANCELLED) {
+                throw new IllegalStateException("User has already applied for this accompany.");
+            }
+            
+            // 🔥 CANCELLED인 경우: 기존 레코드를 PENDING으로 변경
+            existingApplication.get().setStatus(AccompanyStatus.ApplicationStatus.PENDING);
+            existingApplication.get().setAppliedAt(LocalDateTime.now());
+            return accompanyStatusRepository.save(existingApplication.get());
         }
 
+        // 🔥 신규 신청
         AccompanyStatus application = new AccompanyStatus();
         application.setAccompany(accompany);
         application.setUser(user);
@@ -450,12 +494,8 @@ public class AccompanyService {
 
         AccompanyStatus application = accompanyStatusRepository.findByAccompanyAndUser(accompany, user)
                 .orElseThrow(() -> new IllegalArgumentException("Application not found"));
-
-        if (application.getStatus() == AccompanyStatus.ApplicationStatus.ACCEPTED) {
-            // 이미 승인된 신청이라면 동행 멤버에서도 제거
-            accompany.getParticipants().remove(user);
-            accompanyRepository.save(accompany);
-        }
+        
+        // 상태를 CANCELLED로 변경하고 저장
         application.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
         accompanyStatusRepository.save(application);
     }

@@ -140,11 +140,22 @@ public class AccompanyHomeController {
     @GetMapping(value = "/AccompanyPost")
     public ResponseEntity<AccompanyDetailResponse> getAccompanyDetailByQuery(
             @RequestParam Long postId, 
-            @RequestParam Long userId) { // userId 파라미터 추가
+            @RequestParam Long userId) {
         System.out.println("상세 동행 요청 (쿼리): postId=" + postId + ", userId=" + userId);
         
         return accompanyService.getAccompanyById(postId)
-                .map(accompany -> new AccompanyDetailResponse(accompany, userId)) // userId 전달
+                .map(accompany -> {
+                    // 🔥 DTO 생성
+                    AccompanyDetailResponse response = new AccompanyDetailResponse(accompany, userId);
+                    
+                    // 🔥 accompany_status 테이블에서 실제 상태 조회
+                    String actualStatus = accompanyService.getUserApplicationStatus(postId, userId);
+                    response.setUserApplicationStatus(actualStatus);
+                    
+                    System.out.println("🔍 실제 DB 상태: " + actualStatus);
+                    
+                    return response;
+                })
                 .map(response -> ResponseEntity.ok()
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(response))
@@ -230,7 +241,7 @@ public class AccompanyHomeController {
     }
 
     // 동행 신청 취소
-    @DeleteMapping("/{accompanyId}/apply/cancel")
+    @PatchMapping("/{accompanyId}/apply/cancel")
     public ResponseEntity<String> cancelApplication(@PathVariable Long accompanyId, @RequestParam Long id) {
         try {
             accompanyService.cancelApplication(accompanyId, id);
