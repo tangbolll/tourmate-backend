@@ -5,6 +5,8 @@ import Tourmate.accompany.dto.ChatMessageRequest;
 import Tourmate.accompany.dto.ChatMessageResponse;
 import Tourmate.accompany.dto.ChatRoomResponse;
 import Tourmate.accompany.service.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.web.bind.annotation.*;
@@ -49,5 +51,19 @@ public class ChatRoomController {
     @GetMapping("/my-chatrooms")
     public List<ChatRoom> getMyChatRooms(@RequestParam Long id) {
         return userService.getChatRoomsForUser(id);
+    }
+
+    @DeleteMapping("/chatroom/{chatRoomId}/exit")
+    public ResponseEntity<String> exitChatRoom(@PathVariable Long chatRoomId, @RequestParam Long userId) {
+        try {
+            chatRoomService.exitChatRoom(chatRoomId, userId);
+            return ResponseEntity.ok("Successfully exited the chatroom.");
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Failed to exit chatroom: " + e.getMessage());
+        }
     }
 }

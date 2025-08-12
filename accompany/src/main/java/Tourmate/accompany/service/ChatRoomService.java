@@ -3,11 +3,13 @@ package Tourmate.accompany.service;
 import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.ChatMessage;
 import Tourmate.accompany.domain.ChatRoom;
+import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.ChatMessageRequest;
 import Tourmate.accompany.dto.ChatMessageResponse;
 import Tourmate.accompany.dto.ChatRoomResponse;
 import Tourmate.accompany.repository.AccompanyRepository;
 import Tourmate.accompany.repository.ChatRoomRepository;
+import Tourmate.accompany.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,10 +24,12 @@ import java.util.stream.Collectors;
 public class ChatRoomService {
     private final ChatRoomRepository chatRoomRepository;
     private final AccompanyRepository accompanyRepository;
+    private final UserRepository userRepository;
 
-    public ChatRoomService(ChatRoomRepository chatRoomRepository, AccompanyRepository accompanyRepository) {
+    public ChatRoomService(ChatRoomRepository chatRoomRepository, AccompanyRepository accompanyRepository, UserRepository userRepository) {
         this.chatRoomRepository = chatRoomRepository;
         this.accompanyRepository = accompanyRepository;
+        this.userRepository = userRepository;
     }
     
     public List<ChatRoom> getAllChatRooms(){
@@ -79,5 +83,29 @@ public class ChatRoomService {
             System.err.println("❌ 채팅방 생성 실패: " + e.getMessage());
             throw new RuntimeException("채팅방 생성에 실패했습니다: " + e.getMessage());
         }
+    }
+
+    @Transactional
+    public void exitChatRoom(Long chatRoomId, Long userId) {
+        ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId)
+                .orElseThrow(() -> new IllegalArgumentException("ChatRoom not found with ID: " + chatRoomId));
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+
+        // Check if the user is actually a participant in the chatroom
+        if (!user.getChatRoomList().contains(chatRoom)) {
+            throw new IllegalStateException("User is not a participant in this chatroom.");
+        }
+
+        // Remove the chatroom from the user's list of chatrooms
+        // Since User is the owning side of the ManyToMany relationship, this is where the removal should happen.
+        user.getChatRoomList().remove(chatRoom);
+        userRepository.save(user); // Save the user to persist the change
+
+        // Optionally, you might want to remove the user from the chatroom's list as well for consistency
+        // although JPA manages the owning side. This might be useful for in-memory object state.
+        chatRoom.getUsers().remove(user);
+        chatRoomRepository.save(chatRoom);
     }
 }
