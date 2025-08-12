@@ -14,4 +14,8 @@ public interface AccompanyStatusRepository extends JpaRepository<AccompanyStatus
     Optional<AccompanyStatus> findByAccompanyAndUser(Accompany accompany, User user);
     List<AccompanyStatus> findByAccompanyId(Long accompanyId);
     Optional<AccompanyStatus> findByAccompanyIdAndUser_UserId(Long accompanyId, Long userId);
+
+    // New methods for unread applications
+    long countByAccompany_IdAndAccompany_Host_UserIdAndWatchedFalse(Long accompanyId, Long hostId);
+    List<AccompanyStatus> findByAccompany_IdAndAccompany_Host_UserIdAndWatchedFalse(Long accompanyId, Long hostId);
 }

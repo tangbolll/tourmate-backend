@@ -328,7 +328,28 @@ public class AccompanyHomeController {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
         }
-}
+    }
 
+    // 읽지 않은 동행 신청 개수 조회
+    @GetMapping("/{accompanyId}/unread-applications")
+    public ResponseEntity<Map<String, Object>> getUnreadApplications(@PathVariable Long accompanyId, @RequestParam Long hostId) {
+        try {
+            long unreadCount = accompanyService.countUnreadApplications(accompanyId, hostId);
+            return ResponseEntity.ok(Map.of("unreadCount", unreadCount));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
 
+    // 동행 신청 '읽음'으로 표시
+    @PostMapping("/{accompanyId}/mark-applications-viewed")
+    public ResponseEntity<String> markApplicationsViewed(@PathVariable Long accompanyId, @RequestParam Long hostId) {
+        try {
+            accompanyService.markApplicationsViewed(accompanyId, hostId);
+            return ResponseEntity.ok("Applications marked as viewed.");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(e.getMessage());
+        }
+    }
 }
