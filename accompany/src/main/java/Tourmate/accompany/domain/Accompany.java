@@ -74,11 +74,9 @@ public class Accompany {
     @JsonBackReference
     private User host;
 
-
-            //participants
+    //participants
     @ManyToMany(mappedBy = "accompanyList")
     private Set<User> participants = new HashSet<>();
-
 
     //applicant
     @ManyToMany(mappedBy = "applyList")
@@ -88,6 +86,17 @@ public class Accompany {
     @OneToOne(mappedBy = "accompany", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private ChatRoom chatRoom;
 
+    // 조ㅎ아요
+    @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<AccompanyLike> likes = new ArrayList<>();
+
+    // 코멘트
+    @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Comment> comments = new ArrayList<>();
+
+    // // 신청 상태 연관관계
+    // @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    // private List<AccompanyStatus> applicationStatuses = new ArrayList<>();
 
     public enum AccompanyStatus { // Add this enum
         RECRUITING, // 모집중
