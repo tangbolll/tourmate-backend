@@ -137,29 +137,43 @@ public class AccompanyHomeController {
     }
 
     // 동행 상세
-    @GetMapping(value = "/AccompanyPost")
-    public ResponseEntity<AccompanyDetailResponse> getAccompanyDetailByQuery(
+    @GetMapping("/AccompanyPost")
+    public ResponseEntity<AccompanyDetailResponse> getAccompanyDetail(
             @RequestParam Long postId, 
-            @RequestParam Long userId) {
-        System.out.println("상세 동행 요청 (쿼리): postId=" + postId + ", userId=" + userId);
-        
-        return accompanyService.getAccompanyById(postId)
-                .map(accompany -> {
-                    // 🔥 DTO 생성
-                    AccompanyDetailResponse response = new AccompanyDetailResponse(accompany, userId);
-                    
-                    // 🔥 accompany_status 테이블에서 실제 상태 조회
-                    String actualStatus = accompanyService.getUserApplicationStatus(postId, userId);
-                    response.setUserApplicationStatus(actualStatus);
-                    
-                    System.out.println("🔍 실제 DB 상태: " + actualStatus);
-                    
-                    return response;
-                })
-                .map(response -> ResponseEntity.ok()
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .body(response))
-                .orElse(ResponseEntity.notFound().build());
+            @RequestParam(required = false) Long userId) {
+        try {
+            Optional<Accompany> accompanyOpt = accompanyService.getAccompanyById(postId);
+            if (accompanyOpt.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            Accompany accompany = accompanyOpt.get();
+            
+            // 🔥 my-applications와 동일한 방식으로 DTO 생성
+            AccompanyDetailResponse response = new AccompanyDetailResponse(accompany);
+            
+            // 🔥 실제 DB에서 사용자 신청 상태 조회 (my-applications와 동일한 로직)
+            if (userId != null) {
+                List<AccompanyDetailResponse> userApplications = accompanyService.findAppliedAccompanies(userId);
+                AccompanyDetailResponse userApplication = userApplications.stream()
+                    .filter(app -> app.getId().equals(postId))
+                    .findFirst()
+                    .orElse(null);
+                
+                if (userApplication != null) {
+                    response.setUserApplicationStatus(userApplication.getUserApplicationStatus());
+                    System.out.println(" my-applications 방식으로 찾은 상태: " + userApplication.getUserApplicationStatus());
+                } else {
+                    response.setUserApplicationStatus(null);
+                    System.out.println(" 신청 내역 없음");
+                }
+            }
+            
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @PostMapping(value = "/create")
