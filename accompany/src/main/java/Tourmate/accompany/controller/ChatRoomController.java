@@ -30,14 +30,21 @@ public class ChatRoomController {
 
     // 동행 ID 기준 채팅방 조회 (postId → accompanyId로 명시적 매핑)
     @GetMapping("/{postId}/chatroom")
-    public ChatRoomResponse getChatRoom(@PathVariable("postId") Long accompanyId) {
+    public ResponseEntity<ChatRoomResponse> getChatRoom(@PathVariable("postId") Long accompanyId) {
         try {
-            // 먼저 기존 채팅방 찾기
-            return chatRoomService.getChatRoomByAccompanyId(accompanyId);
+            System.out.println("채팅방 조회/생성 요청: accompanyId=" + accompanyId);
+            
+            // 🔧 새로운 통합 메서드 사용
+            ChatRoomResponse chatRoom = chatRoomService.getOrCreateChatRoomByAccompanyId(accompanyId);
+            return ResponseEntity.ok(chatRoom);
+            
+        } catch (IllegalArgumentException e) {
+            System.err.println("❌ 잘못된 요청: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+            
         } catch (Exception e) {
-            // 없으면 자동 생성
-            System.out.println("채팅방이 없어서 새로 생성합니다: " + accompanyId);
-            return chatRoomService.createChatRoomForAccompany(accompanyId);
+            System.err.println("❌ 서버 오류: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 

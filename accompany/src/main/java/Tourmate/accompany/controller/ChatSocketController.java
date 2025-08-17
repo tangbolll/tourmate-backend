@@ -13,15 +13,25 @@ import org.springframework.stereotype.Controller;
 public class ChatSocketController {
 
     private final ChatMessageService chatMessageService;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @Autowired
-    public ChatSocketController(ChatMessageService chatMessageService) {
+    public ChatSocketController(ChatMessageService chatMessageService, 
+                               SimpMessagingTemplate messagingTemplate) {
         this.chatMessageService = chatMessageService;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @MessageMapping("/chat.sendMessage")
     public void sendMessage(ChatMessageRequest request) {
-        chatMessageService.sendMessage(request.getRoomId(), request);
+            
+            // 1. 메시지 저장 및 응답 받기
+            ChatMessageResponse savedMessage = chatMessageService.sendMessage(request.getRoomId(), request);
+            
+            // 2. 해당 채팅방 구독자들에게 브로드캐스트
+            messagingTemplate.convertAndSend(
+                "/topic/chatroom." + request.getRoomId(), 
+                savedMessage
+            );
     }
 }
-
