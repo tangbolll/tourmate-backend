@@ -1,5 +1,6 @@
 package Tourmate.accompany.domain;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,13 +18,21 @@ public class MyTour {
     private Long id;
 
     private String title;
-    private List<Long> areaCode; //시도 코드
-    private List<Long> sigunguCode; //시군구 코드
+    @ElementCollection
+    private List<Long> areaCode = new ArrayList<>(); //시도 코드
+    @ElementCollection
+    private List<Long> sigunguCode = new ArrayList<>(); //시군구 코드
+    @ElementCollection
+    private List<String> areaName;
+    @ElementCollection
+    private List<String> sigunguName;
 
     private Long periodType;
 
     //periodType = 날짜별
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate startDate;
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate endDate;
 
     //periodType = 일정별
@@ -31,7 +40,8 @@ public class MyTour {
     private Integer dayCount;  //n일
 
     @OneToMany(mappedBy = "travel", cascade = CascadeType.ALL)
-    private List<TravelSchedule> schedules;
+    private List<TravelSchedule> schedules = new ArrayList<>();
+
 
     //owner
     @ManyToOne(fetch = FetchType.LAZY)
@@ -42,5 +52,6 @@ public class MyTour {
     @ManyToMany(mappedBy = "myTourParticipant")
     private List<User> participants = new ArrayList<>();
 
-
+    @Column(nullable = false)
+    private Boolean isFavorite = false;
 }

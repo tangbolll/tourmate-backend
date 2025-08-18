@@ -9,11 +9,13 @@ import java.time.LocalDate;
 @Setter
 public class MyTourBriefResponse {
     private Long id;
+    private String title;
     private LocalDate startDate;
     private LocalDate endDate;
 
-    public MyTourBriefResponse(Long id, LocalDate startDate, LocalDate endDate) {
+    public MyTourBriefResponse(Long id, String title, LocalDate startDate, LocalDate endDate) {
         this.id = id;
+        this.title = title;
         this.startDate = startDate;
         this.endDate = endDate;
     }

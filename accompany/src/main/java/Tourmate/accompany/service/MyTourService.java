@@ -1,12 +1,10 @@
 package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.MyTour;
-import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.MyTourBriefResponse;
 import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourDetailResponse;
-import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,13 +14,8 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
-import java.net.URISyntaxException;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.time.LocalDateTime;
-import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,146 +30,177 @@ public class MyTourService {
         this.userRepository = userRepository;
     }
 
+    // 👈 RestTemplate을 멤버 변수로 선언하여 매번 생성하지 않고 재사용합니다.
+    private final RestTemplate restTemplate = new RestTemplate();
+
     @Value("${tour.api.key}")
     private String serviceKey;
 
+    // 👈 반복되는 API 호출 로직을 하나의 private 메서드로 추출합니다.
+    private String callTourApi(UriComponentsBuilder builder) {
+        URI uri = builder.build().toUri();
+        // 👈 API 호출을 한 번만 하도록 수정했습니다.
+        return restTemplate.getForObject(uri, String.class);
+    }
+
     // 시도 지역 코드 조회 1 : 광역자치단체 정보 반환
     public String getAllArea() {
-        String url = "http://apis.data.go.kr/B551011/KorService2/areaCode2"
-                + "?serviceKey=" + serviceKey
-                + "&numOfRows=17"
-                //+ "&pageNo=1"
-                + "&MobileOS=ETC"
-                + "&MobileApp=TourMate"
-                + "&_type=json";
-        URI uri = null;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-        RestTemplate restTemplate = new RestTemplate();
-        String jsonString = restTemplate.getForObject(uri, String.class);
-        return restTemplate.getForObject(uri, String.class);
+        String url = "http://apis.data.go.kr/B551011/KorService2/areaCode2";
+
+        // 👈 UriComponentsBuilder를 사용해 파라미터를 체계적으로 추가합니다.
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("numOfRows", 17)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "TourMate")
+                .queryParam("_type", "json");
+
+        return callTourApi(builder);
     }
 
     // 시도 지역 코드 조회 2 : 광역자치단체 코드를 받아 기초자치단체 정보 반환
     public String getAreaByCode(Long areaCode) {
-        String url = "http://apis.data.go.kr/B551011/KorService2/areaCode2"
-                + "?serviceKey=" + serviceKey
-                + "&numOfRows=100" //최대한 크게 만들어둠!
-                //+ "&pageNo=1"
-                + "&MobileOS=ETC"
-                + "&MobileApp=TourMate"
-                + "&_type=json"
-                + "&areaCode=" + areaCode;
-        URI uri = null;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-        RestTemplate restTemplate = new RestTemplate();
-        String jsonString = restTemplate.getForObject(uri, String.class);
-        return restTemplate.getForObject(uri, String.class);
+        String url = "http://apis.data.go.kr/B551011/KorService2/areaCode2";
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("numOfRows", 100)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "TourMate")
+                .queryParam("_type", "json")
+                .queryParam("areaCode", areaCode);
+
+        return callTourApi(builder);
     }
 
     // 지역 기반 관광 정보 조회: 특정 지역코드
     public String getTourInfoByArea(Long areaCode, Long sigunguCode) {
-        String url = "http://apis.data.go.kr/B551011/KorService2/areaBasedList2"
-                + "?serviceKey=" + serviceKey
-                + "&numOfRows=1000"
-                + "&pageNo=1"
-                + "&MobileOS=ETC"
-                + "&MobileApp=TourMate"
-                + "&_type=json"
-                + "&areaCode=" + areaCode
-                + "&sigunguCode=" + sigunguCode;
-        URI uri = null;
-        try {
-            uri = new URI(url);
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-        RestTemplate restTemplate = new RestTemplate();
-        String jsonString = restTemplate.getForObject(uri, String.class);
-        return restTemplate.getForObject(uri, String.class);
+        String url = "http://apis.data.go.kr/B551011/KorService2/areaBasedList2";
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("numOfRows", 1000)
+                .queryParam("pageNo", 1)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "TourMate")
+                .queryParam("_type", "json")
+                .queryParam("areaCode", areaCode)
+                .queryParam("sigunguCode", sigunguCode);
+
+        return callTourApi(builder);
+    }
+
+
+    // 공통정보 조회: 타입별 공통정보
+    public String getDetailInfo1(Long contentId) {
+        String url = "http://apis.data.go.kr/B551011/KorService2/detailCommon2";
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("numOfRows", 1000)
+                .queryParam("pageNo", 1)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "TourMate")
+                .queryParam("_type", "json")
+                .queryParam("contentId", contentId);
+
+        return callTourApi(builder);
+    }
+
+    // 소개정보 조회: 타입별 공통정보
+    public String getDetailInfo2(Long contentId, Long contentTypeId) {
+        String url = "http://apis.data.go.kr/B551011/KorService2/detailIntro2";
+        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
+                .queryParam("serviceKey", serviceKey)
+                .queryParam("numOfRows", 1000)
+                .queryParam("pageNo", 1)
+                .queryParam("MobileOS", "ETC")
+                .queryParam("MobileApp", "TourMate")
+                .queryParam("_type", "json")
+                .queryParam("contentId", contentId)
+                .queryParam("contentTypeId", contentTypeId);
+
+        return callTourApi(builder);
     }
 
     //전체 내 여행 목록
+    @Transactional(readOnly = true)
     public List<MyTourDetailResponse> getTourDetailsByUserId(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
         List<MyTour> tours = myTourRepository.findByOwner(user);
         return tours.stream()
-                .map(MyTourDetailResponse::new) // 생성자 방식으로 DTO 매핑
+                .map(MyTourDetailResponse::new)
                 .collect(Collectors.toList());
     }
 
-
     //즐겨찾기 삭제, 추가 버튼
-    public List<Long> toggleTourFavorite(Long userId, Long likeId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
+    @Transactional
+    public void toggleTourFavorite(Long userId, Long tourId) {
+        MyTour tour = myTourRepository.findById(tourId)
+                .orElseThrow(() -> new IllegalArgumentException("ID에 해당하는 여행이 없습니다: " + tourId));
 
-        List<Long> tourIds = user.getFavoriteTourId();
-        if (tourIds.contains(likeId)) {
-            tourIds.remove(likeId);
-        } else {
-            tourIds.add(likeId);
+        if (!tour.getOwner().getUserId().equals(userId)) {
+            // AccessDeniedException 대신 다른 예외 사용
+            throw new IllegalStateException("이 여행을 수정할 권한이 없습니다.");
         }
-        return tourIds;
+        tour.setIsFavorite(!tour.getIsFavorite());
     }
 
-    //동반자 추가, 삭제 등
+    //동반자 추가
+    @Transactional
     public void addParticipants(Long id, Long userId) {
         MyTour myTour = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다."));
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
-        List<User> newParticipants = myTour.getParticipants();
-        newParticipants.add(user);
-        myTour.setParticipants(newParticipants);
+
+        myTour.getParticipants().add(user);
     }
 
+    //동반자 삭제
+    @Transactional
     public void deleteParticipants(Long id, Long userId) {
         MyTour myTour = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다."));
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
-        List<User> newParticipants = myTour.getParticipants();
-        newParticipants.remove(user);
-        myTour.setParticipants(newParticipants);
+
+        myTour.getParticipants().remove(user);
     }
 
-    //여행 스케줄 생성, 조회, 수정, 삭제
-    public MyTour createTour(MyTourCreatedRequest newTour) {
-        MyTour myTour = new MyTour();
-
+    //여행 스케줄 생성
+    @Transactional
+    public MyTourDetailResponse createTour(MyTourCreatedRequest newTour) {
         User owner = userRepository.findById(newTour.getOwnerId())
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
 
+        MyTour myTour = new MyTour();
+        myTour.setOwner(owner);
         myTour.setTitle(newTour.getTitle());
         myTour.setAreaCode(newTour.getAreaCode());
         myTour.setSigunguCode(newTour.getSigunguCode());
+        myTour.setAreaName(newTour.getAreaName());
+        myTour.setSigunguName(newTour.getSigunguName());
         myTour.setPeriodType(newTour.getPeriodType());
 
         if (newTour.getPeriodType() == 1) {
             myTour.setStartDate(newTour.getStartDate());
             myTour.setEndDate(newTour.getEndDate());
-
         } else {
             myTour.setNightCount(newTour.getNightCount());
             myTour.setDayCount(newTour.getDayCount());
         }
 
-        return myTourRepository.save(myTour);
+        MyTour saved = myTourRepository.save(myTour);
+        return new MyTourDetailResponse(saved);
     }
 
+    //여행 스케줄 조회
+    @Transactional(readOnly = true)
     public Optional<MyTour> getTourById(Long id){
         return myTourRepository.findById(id);
     }
 
+    //여행 스케줄 수정
+    @Transactional
     public MyTour updateTour(Long id, MyTourCreatedRequest updateTour){
         MyTour myTour = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다."));
@@ -184,30 +208,40 @@ public class MyTourService {
         myTour.setTitle(updateTour.getTitle());
         myTour.setAreaCode(updateTour.getAreaCode());
         myTour.setSigunguCode(updateTour.getSigunguCode());
+        myTour.setAreaName(updateTour.getAreaName()); // 이름 업데이트 추가
+        myTour.setSigunguName(updateTour.getSigunguName()); // 이름 업데이트 추가
         myTour.setPeriodType(updateTour.getPeriodType());
 
         if (updateTour.getPeriodType() == 1) {
             myTour.setStartDate(updateTour.getStartDate());
             myTour.setEndDate(updateTour.getEndDate());
-
+            myTour.setNightCount(null);
+            myTour.setDayCount(null);
         } else {
             myTour.setNightCount(updateTour.getNightCount());
             myTour.setDayCount(updateTour.getDayCount());
+            myTour.setStartDate(null);
+            myTour.setEndDate(null);
         }
-
-        return myTourRepository.save(myTour);
+        return myTour; // @Transactional에 의해 변경사항은 자동 저장됨
     }
 
+    //여행 스케줄 삭제
+    @Transactional
     public void deleteTour(Long id) {
-        MyTour target=myTourRepository.findById(id)
+        MyTour target = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("투어가 존재하지 않습니다."));
         myTourRepository.delete(target);
     }
 
+    // 간략 정보 조회 (User 찾는 로직 추가)
+    @Transactional(readOnly = true)
     public List<MyTourBriefResponse> getMyToursBrief(Long userId) {
-        List<MyTour> myTours = myTourRepository.findByOwnerUserId(userId);
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
+        List<MyTour> myTours = myTourRepository.findByOwner(user);
         return myTours.stream()
-                .map(tour -> new MyTourBriefResponse(tour.getId(), tour.getStartDate(), tour.getEndDate()))
+                .map(tour -> new MyTourBriefResponse(tour.getId(), tour.getTitle(), tour.getStartDate(), tour.getEndDate()))
                 .collect(Collectors.toList());
     }
 }

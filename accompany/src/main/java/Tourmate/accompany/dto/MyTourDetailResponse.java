@@ -2,11 +2,14 @@ package Tourmate.accompany.dto;
 
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
-
+@Getter
+@Setter
 public class MyTourDetailResponse {
     private Long id;
 
@@ -14,6 +17,9 @@ public class MyTourDetailResponse {
 
     private List<Long> areaCode; //시도 코드
     private List<Long> sigunguCode; //시군구 코드
+
+    private List<String> areaName;
+    private List<String> sigunguName;
 
     private Long periodType;
 
@@ -29,12 +35,16 @@ public class MyTourDetailResponse {
     private List<Long> scheduleId;
 
     private Long ownerId;
+    private Boolean isFavorite = false;
+
 
     public MyTourDetailResponse(MyTour myTour){
         this.id = myTour.getId();
         this.title = myTour.getTitle();
         this.areaCode = myTour.getAreaCode();
         this.sigunguCode = myTour.getSigunguCode();
+        this.areaName = myTour.getAreaName();
+        this.sigunguName = myTour.getSigunguName();
         this.periodType = myTour.getPeriodType();
         this.startDate = myTour.getStartDate();
         this.endDate = myTour.getEndDate();
@@ -47,6 +57,7 @@ public class MyTourDetailResponse {
                 .collect(Collectors.toList());
 
         this.ownerId = myTour.getOwner().getUserId();
+        this.isFavorite = myTour.getIsFavorite();
 
     }
 

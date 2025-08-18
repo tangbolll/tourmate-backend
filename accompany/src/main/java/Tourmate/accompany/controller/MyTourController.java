@@ -33,10 +33,23 @@ public class MyTourController {
     //주소 예시: http://localhost:8080/api/myTour/tourInfo/1?sigunguCode=10
 
     @GetMapping("/tourInfo/{areaCode}")
-    public String testTourInfo(@PathVariable Long areaCode,
+    public String TourInfo(@PathVariable Long areaCode,
                                @RequestParam(required = false) Long sigunguCode) {
         return myTourService.getTourInfoByArea(areaCode, sigunguCode);
     }
+
+    //관광지 공통정보 조회
+    @GetMapping("/commonInfo/{contentId}")
+    public String getCommonInfo(@PathVariable Long contentId){
+        return myTourService.getDetailInfo1(contentId);
+    }
+
+    //관광지 소개정보 조회
+    @GetMapping("/introInfo/{contentId}/{contentTypeId}")
+    public String getIntroInfo(@PathVariable Long contentId, @PathVariable Long contentTypeId){
+        return myTourService.getDetailInfo2(contentId, contentTypeId);
+    }
+
 
     // 여행 목록 조회
     @GetMapping("/list")
@@ -48,9 +61,8 @@ public class MyTourController {
 
     //여행일정 생성
     @PostMapping("/create")
-    public MyTour createMyTour(@RequestBody MyTourCreatedRequest request){
-        MyTour newMyTour = myTourService.createTour(request);
-        return newMyTour;
+    public MyTourDetailResponse createMyTour(@RequestBody MyTourCreatedRequest request) {
+        return myTourService.createTour(request); // 서비스에서 DTO 반환
     }
 
     //여행일정 상세
@@ -85,9 +97,9 @@ public class MyTourController {
     }
 
     //즐겨찾기 등록, 삭제
-    @PostMapping("/{id}/favorite")
-    public void toggleTourFavorite(@PathVariable Long id, @RequestParam Long userId) {
-        myTourService.toggleTourFavorite(userId, id);
+    @PostMapping("/{tourId}/favorite")
+    public void toggleTourFavorite(@PathVariable Long tourId, @RequestParam Long userId) {
+        myTourService.toggleTourFavorite(userId, tourId);
     }
 
 }
