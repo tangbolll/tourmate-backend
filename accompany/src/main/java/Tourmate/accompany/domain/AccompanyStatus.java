@@ -27,6 +27,8 @@ public class AccompanyStatus {
 
     private LocalDateTime appliedAt;
 
+    private boolean watched = false;
+
     public enum ApplicationStatus {
         PENDING, ACCEPTED, REJECTED, CANCELLED
     }

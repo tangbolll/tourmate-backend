@@ -65,7 +65,7 @@ public class User {
     private Set<Accompany> accompanyList = new HashSet<>();
 
 
-    //accompany applicant
+            //accompany applicant
     @ManyToMany
     @JoinTable(
             name = "applicant_accompany",

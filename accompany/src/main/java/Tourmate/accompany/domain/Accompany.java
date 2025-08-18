@@ -12,6 +12,7 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import Tourmate.accompany.domain.ChatRoom;
 
 @Entity
 @Getter
@@ -73,20 +74,29 @@ public class Accompany {
     @JsonBackReference
     private User host;
 
-
     //participants
     @ManyToMany(mappedBy = "accompanyList")
     private Set<User> participants = new HashSet<>();
-
 
     //applicant
     @ManyToMany(mappedBy = "applyList")
     private Set<User> applicants = new HashSet<>();
 
-
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "chatroom_id")
+    // ChatRoom for this Accompany
+    @OneToOne(mappedBy = "accompany", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private ChatRoom chatRoom;
+
+    // 조ㅎ아요
+    @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<AccompanyLike> likes = new ArrayList<>();
+
+    // 코멘트
+    @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Comment> comments = new ArrayList<>();
+
+    // // 신청 상태 연관관계
+    // @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    // private List<AccompanyStatus> applicationStatuses = new ArrayList<>();
 
     public enum AccompanyStatus { // Add this enum
         RECRUITING, // 모집중

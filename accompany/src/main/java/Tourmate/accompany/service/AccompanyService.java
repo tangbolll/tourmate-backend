@@ -622,4 +622,31 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
     return statusOpt.isPresent() && 
            statusOpt.get().getStatus() == AccompanyStatus.ApplicationStatus.ACCEPTED;
 }
+    // 읽지 않은 동행 신청 개수 조회
+    public long countUnreadApplications(Long accompanyId, Long hostId) {
+        // 호스트 검증 로직 (선택 사항이지만 보안상 권장)
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        if (!accompany.getHost().getUserId().equals(hostId)) {
+            throw new IllegalArgumentException("User is not the host of this accompany.");
+        }
+        return accompanyStatusRepository.countByAccompany_IdAndAccompany_Host_UserIdAndWatchedFalse(accompanyId, hostId);
+    }
+
+    // 동행 신청을 읽음으로 표시
+    @Transactional
+    public void markApplicationsViewed(Long accompanyId, Long hostId) {
+        // 호스트 검증 로직 (선택 사항이지만 보안상 권장)
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+        if (!accompany.getHost().getUserId().equals(hostId)) {
+            throw new IllegalArgumentException("User is not the host of this accompany.");
+        }
+
+        List<AccompanyStatus> unreadApplications = accompanyStatusRepository.findByAccompany_IdAndAccompany_Host_UserIdAndWatchedFalse(accompanyId, hostId);
+        for (AccompanyStatus application : unreadApplications) {
+            application.setWatched(true);
+        }
+        accompanyStatusRepository.saveAll(unreadApplications);
+    }
 }
