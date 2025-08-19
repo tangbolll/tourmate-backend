@@ -42,6 +42,7 @@ public class User {
     private String gender;
     private LocalDateTime registrationDate;
     private Long age;
+    private String profileImage;
 
     @ElementCollection
     private List<String> preference;
@@ -65,7 +66,7 @@ public class User {
     private Set<Accompany> accompanyList = new HashSet<>();
 
 
-            //accompany applicant
+    //accompany applicant
     @ManyToMany
     @JoinTable(
             name = "applicant_accompany",

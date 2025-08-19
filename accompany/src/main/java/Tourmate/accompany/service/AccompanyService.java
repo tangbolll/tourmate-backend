@@ -1,5 +1,6 @@
 package Tourmate.accompany.service;
 
+import Tourmate.accompany.AccompanyApplication;
 import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.AccompanyLike;
 import Tourmate.accompany.domain.User;
@@ -22,6 +23,7 @@ import io.awspring.cloud.s3.S3Template;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -501,23 +503,25 @@ public class AccompanyService {
     }
     // 동행 수락 (호스트)
     public void acceptApplication(Long accompanyId, Long applicantId) {
-        Accompany accompany = accompanyRepository.findById(accompanyId)
-                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
-        User applicant = userRepository.findById(applicantId)
-                .orElseThrow(() -> new IllegalArgumentException("Applicant not found"));
-
-        AccompanyStatus application = accompanyStatusRepository.findByAccompanyAndUser(accompany, applicant)
-                .orElseThrow(() -> new IllegalArgumentException("Application not found"));
-
-        if (application.getStatus() != AccompanyStatus.ApplicationStatus.PENDING) {
-            throw new IllegalStateException("Application is not in PENDING status.");
-        }
-        // 신청을 수락하고 동행 멤버에 추가
-        accompany.getParticipants().add(applicant);
-        accompanyRepository.save(accompany);
-
-        application.setStatus(AccompanyStatus.ApplicationStatus.ACCEPTED);
-        accompanyStatusRepository.save(application);
+    // 기존 AccompanyStatus 업데이트
+    Optional<AccompanyStatus> statusOpt = accompanyStatusRepository.findByAccompanyIdAndUser_UserId(accompanyId, applicantId);
+    if (statusOpt.isEmpty()) {
+        throw new IllegalArgumentException("Application not found");
+    }
+    
+    AccompanyStatus status = statusOpt.get();
+    status.setStatus(AccompanyStatus.ApplicationStatus.ACCEPTED);
+    accompanyStatusRepository.save(status);
+    
+    // 🔥 추가: participants 관계에도 사용자 추가
+    Accompany accompany = accompanyRepository.findById(accompanyId)
+            .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+    User user = userRepository.findById(applicantId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
+    
+    // participants에 추가
+    accompany.getParticipants().add(user);
+    accompanyRepository.save(accompany);
     }
     // 동행 신청 거절 (호스트)
     public void rejectApplication(Long accompanyId, Long applicantId) {
@@ -538,23 +542,25 @@ public class AccompanyService {
     }
     // 동행 멤버 내보내기 (호스트)
     public void removeParticipant(Long accompanyId, Long participantId) {
-        Accompany accompany = accompanyRepository.findById(accompanyId)
-                .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
-        User participant = userRepository.findById(participantId)
-                .orElseThrow(() -> new IllegalArgumentException("Participant not found"));
+    Accompany accompany = accompanyRepository.findById(accompanyId)
+            .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
+    User participant = userRepository.findById(participantId)
+            .orElseThrow(() -> new IllegalArgumentException("Participant not found"));
 
-        if (!accompany.getParticipants().contains(participant)) {
-            throw new IllegalArgumentException("User is not a participant of this accompany.");
-        }
+    // AccompanyStatus 확인
+    Optional<AccompanyStatus> statusOpt = accompanyStatusRepository.findByAccompanyAndUser(accompany, participant);
+    if (statusOpt.isEmpty() || statusOpt.get().getStatus() != AccompanyStatus.ApplicationStatus.ACCEPTED) {
+        throw new IllegalArgumentException("User is not a participant of this accompany.");
+    }
 
-        accompany.getParticipants().remove(participant);
-        accompanyRepository.save(accompany);
-        // 해당 멤버의 신청 상태를 cancelleds로 변경
-        Optional<AccompanyStatus> applicationOpt = accompanyStatusRepository.findByAccompanyAndUser(accompany, participant);
-        applicationOpt.ifPresent(app -> {
-            app.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
-            accompanyStatusRepository.save(app);
-        });
+    // participants에서 제거 (있는 경우에만)
+    accompany.getParticipants().remove(participant);
+    accompanyRepository.save(accompany);
+    
+    // AccompanyStatus 변경
+    AccompanyStatus status = statusOpt.get();
+    status.setStatus(AccompanyStatus.ApplicationStatus.CANCELLED);
+    accompanyStatusRepository.save(status);
     }
     // 동행 마감 (호스트)
     public void closeAccompany(Long accompanyId) {
@@ -648,5 +654,46 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
             application.setWatched(true);
         }
         accompanyStatusRepository.saveAll(unreadApplications);
+    }
+    /**
+     * 동행 신청자 목록 조회 (PENDING 상태)
+     * 기존 AccompanyStatusRepository 활용
+     */
+    public List<User> getApplicantsByAccompanyId(Long accompanyId) {
+        // 1단계: AccompanyStatusRepository에 메서드 추가 필요
+        List<AccompanyStatus> pendingApplications = accompanyStatusRepository.findByAccompanyIdAndStatus(accompanyId, ApplicationStatus.PENDING);
+        
+        return pendingApplications.stream()
+                .map(AccompanyStatus::getUser)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 동행 참가자 목록 조회 (ACCEPTED 상태 + 호스트)
+     */
+    public List<User> getParticipantsByAccompanyId(Long accompanyId) {
+        Optional<Accompany> accompanyOpt = accompanyRepository.findById(accompanyId);
+        if (accompanyOpt.isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        Accompany accompany = accompanyOpt.get();
+        List<User> participants = new ArrayList<>();
+        
+        // 호스트 추가 (getHost() 사용)
+        if (accompany.getHost() != null) {
+            participants.add(accompany.getHost());
+        }
+        
+        // ACCEPTED 상태인 참가자들 추가
+        List<AccompanyStatus> acceptedApplications = accompanyStatusRepository.findByAccompanyIdAndStatus(accompanyId, ApplicationStatus.ACCEPTED);
+        
+        List<User> acceptedUsers = acceptedApplications.stream()
+                .map(AccompanyStatus::getUser)
+                .collect(Collectors.toList());
+        
+        participants.addAll(acceptedUsers);
+        
+        return participants;
     }
 }
