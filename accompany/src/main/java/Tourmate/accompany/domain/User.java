@@ -21,6 +21,9 @@ public class User {
     private Long userId;
 
     @Column(unique = true)
+    private Long kakaoId;
+
+    @Column(unique = true)
     private String email;
 
     @Column(unique = true)
@@ -100,4 +103,16 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "myTour_id")
     )
     private List<MyTour> myTourParticipant = new ArrayList<>();
+
+    public User() {
+        // 기본 생성자
+    }
+
+    public User(Long kakaoId, String nickname, String email, String profileImage) {
+        this.kakaoId = kakaoId;
+        this.nickname = nickname;
+        this.email = email;
+        this.profileImage = profileImage;
+        this.registrationDate = LocalDateTime.now();
+    }
 }
