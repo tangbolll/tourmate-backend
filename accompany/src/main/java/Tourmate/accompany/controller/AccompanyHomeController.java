@@ -3,20 +3,7 @@ package Tourmate.accompany.controller;
 import Tourmate.accompany.domain.Accompany;
 import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.domain.TravelSchedule;
-import Tourmate.accompany.dto.AccompanyCreateRequest;
-import Tourmate.accompany.dto.AccompanyDetailResponse;
-import Tourmate.accompany.dto.AccompanyHomeResponse;
-import Tourmate.accompany.dto.AccompanyLikeResponse;
-import Tourmate.accompany.dto.ChatMessageRequest;
-import Tourmate.accompany.dto.ChatMessageResponse;
-import Tourmate.accompany.dto.ChatRoomResponse;
-import Tourmate.accompany.dto.CommentCreateRequest;
-import Tourmate.accompany.dto.CommentResponse;
-import Tourmate.accompany.dto.MyTourBriefResponse;
-import Tourmate.accompany.dto.PostcardResponse;
-import Tourmate.accompany.dto.PostcardSimpleResponse;
-import Tourmate.accompany.dto.PostcardReportRequest;
-import Tourmate.accompany.dto.ScheduleDetailResponse;
+import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatMessageService;
 import Tourmate.accompany.service.ChatRoomService;
@@ -69,12 +56,10 @@ public class AccompanyHomeController {
     @GetMapping("/home")
     public AccompanyHomeResponse getHomeData(@RequestParam Long id) {
         System.out.println("프론트엔드에서 요청이 들어왔습니다.");
-        List<AccompanyDetailResponse> myAccompanies = accompanyService.findApplyingAccompanies(id).stream()
-                .map(AccompanyDetailResponse::new)
-                .collect(Collectors.toList());
-        List<AccompanyDetailResponse> feed = accompanyService.getAllAccompanies().stream()
-                .map(AccompanyDetailResponse::new)
-                .collect(Collectors.toList());
+
+        List<AccompanyApplicationStatusDto> myAccompanies = accompanyService.findAppliedAccompanies(id);
+        List<AccompanyFeedDto> feed = accompanyService.getAllAccompaniesAsDto(id); // id 전달
+
         System.out.println("요청 처리 완료");
         return new AccompanyHomeResponse(myAccompanies, feed);
     }
@@ -155,15 +140,15 @@ public class AccompanyHomeController {
             
             // 🔥 실제 DB에서 사용자 신청 상태 조회 (my-applications와 동일한 로직)
             if (userId != null) {
-                List<AccompanyDetailResponse> userApplications = accompanyService.findAppliedAccompanies(userId);
-                AccompanyDetailResponse userApplication = userApplications.stream()
+                List<AccompanyApplicationStatusDto> userApplications = accompanyService.findAppliedAccompanies(userId);
+                AccompanyApplicationStatusDto userApplication = userApplications.stream()
                     .filter(app -> app.getId().equals(postId))
                     .findFirst()
                     .orElse(null);
                 
                 if (userApplication != null) {
-                    response.setUserApplicationStatus(userApplication.getUserApplicationStatus());
-                    System.out.println(" my-applications 방식으로 찾은 상태: " + userApplication.getUserApplicationStatus());
+                    response.setUserApplicationStatus(userApplication.getAccompanyStatus());
+                    System.out.println(" my-applications 방식으로 찾은 상태: " + userApplication.getAccompanyStatus());
                 } else {
                     response.setUserApplicationStatus(null);
                     System.out.println(" 신청 내역 없음");
@@ -234,8 +219,8 @@ public class AccompanyHomeController {
 
     // 동행 상태 조회 (신청한 동행 목록)
     @GetMapping("/my-applications")
-    public ResponseEntity<List<AccompanyDetailResponse>> getMyApplications(@RequestParam Long id) {
-        List<AccompanyDetailResponse> appliedAccompanies = accompanyService.findAppliedAccompanies(id);
+    public ResponseEntity<List<AccompanyApplicationStatusDto>> getMyApplications(@RequestParam Long id) {
+        List<AccompanyApplicationStatusDto> appliedAccompanies = accompanyService.findAppliedAccompanies(id);
         return ResponseEntity.ok(appliedAccompanies);
     }
 

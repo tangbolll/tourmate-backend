@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;  
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -44,36 +45,52 @@ public class ChatRoomService {
     // 🔧 통합된 메서드 - 조회 또는 생성 (중복 방지)
     @Transactional
     public ChatRoomResponse getOrCreateChatRoomByAccompanyId(Long accompanyId) {
+        // 1. 동행 정보를 먼저 조회합니다.
+        Accompany accompany = accompanyRepository.findById(accompanyId)
+                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다: " + accompanyId));
+
+        // 2. 기존 채팅방이 있다면 즉시 반환합니다. (가장 빠른 경로)
+        if (accompany.getChatRoom() != null) {
+            System.out.println("✅ 기존 채팅방 즉시 반환: roomId=" + accompany.getChatRoom().getId());
+            return new ChatRoomResponse(accompany.getChatRoom());
+        }
+
+        // 3. 채팅방 생성을 시도합니다. 동시성 문제를 고려하여 try-catch로 감쌉니다.
         try {
-            System.out.println("채팅방 조회/생성 시도: accompanyId=" + accompanyId);
-            
-            // 1. 동행 정보 확인
-            Accompany accompany = accompanyRepository.findById(accompanyId)
-                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다: " + accompanyId));
-            
-            // 2. 기존 채팅방 확인
-            ChatRoom existingChatRoom = accompany.getChatRoom();
-            if (existingChatRoom != null) {
-                System.out.println("✅ 기존 채팅방 반환: roomId=" + existingChatRoom.getId());
-                return new ChatRoomResponse(existingChatRoom);
-            }
-            
-            // 3. 새 채팅방 생성
             System.out.println("📝 새 채팅방 생성 시작: accompanyId=" + accompanyId);
-            return createChatRoomForAccompany(accompanyId);
-            
-        } catch (DataIntegrityViolationException e) {
-            // 4. 동시 생성 시 재조회
-            System.out.println("🔄 동시 생성 감지, 재조회: accompanyId=" + accompanyId);
-            Accompany accompany = accompanyRepository.findById(accompanyId)
-                .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다: " + accompanyId));
-            
-            ChatRoom concurrentRoom = accompany.getChatRoom();
-            if (concurrentRoom != null) {
-                return new ChatRoomResponse(concurrentRoom);
-            } else {
-                throw new RuntimeException("채팅방 생성 실패: " + accompanyId);
+
+            // 3-1. 새 ChatRoom 객체를 생성하고 기본 정보를 설정합니다.
+            ChatRoom newChatRoom = new ChatRoom();
+            newChatRoom.setAccompany(accompany);
+            newChatRoom.setRoomName(accompany.getTitle() + " 채팅방");
+            newChatRoom.setCreatedAt(LocalDateTime.now());
+
+            // 3-2. ★가장 중요★ 참가자를 넣기 전에 ChatRoom을 먼저 저장해서 ID를 부여받습니다!
+            ChatRoom savedChatRoom = chatRoomRepository.save(newChatRoom);
+
+            // 3-3. 동행의 모든 참가자를 가져와 ID가 부여된 채팅방에 추가합니다.
+            Set<User> participants = accompany.getParticipants();
+
+            for (User participant : participants) {
+                User managedUser = userRepository.findById(participant.getUserId())
+                        .orElseThrow(() -> new IllegalArgumentException("User not found: " + participant.getUserId()));
+
+                savedChatRoom.addUser(managedUser); // addUser 안에서 양방향 처리
             }
+            System.out.println("참가자 수: " + savedChatRoom.getUsers().size());
+
+            chatRoomRepository.save(savedChatRoom);
+            chatRoomRepository.flush();
+
+            System.out.println("🎉 새 채팅방 생성 완료: roomId=" + savedChatRoom.getId());
+            return new ChatRoomResponse(savedChatRoom);
+
+        } catch (DataIntegrityViolationException e) {
+            // 4. 거의 동시에 다른 요청이 채팅방을 먼저 생성한 경우 (Unique Constraint 위반)
+            // DB에서 다시 동행 정보를 조회하여 이미 생성된 채팅방을 안전하게 반환합니다.
+            System.out.println("🔄 동시 생성 감지, 재조회: accompanyId=" + accompanyId);
+            Accompany updatedAccompany = accompanyRepository.findById(accompanyId).get(); // .get()으로 처리, 이미 검증됨
+            return new ChatRoomResponse(updatedAccompany.getChatRoom());
         }
     }
 
@@ -137,11 +154,11 @@ public class ChatRoomService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
 
-        if (!user.getChatRoomList().contains(chatRoom)) {
+        if (!user.getChatRooms().contains(chatRoom)) {
             throw new IllegalStateException("User is not a participant in this chatroom.");
         }
 
-        user.getChatRoomList().remove(chatRoom);
+        user.getChatRooms().remove(chatRoom);
         userRepository.save(user);
 
         chatRoom.getUsers().remove(user);

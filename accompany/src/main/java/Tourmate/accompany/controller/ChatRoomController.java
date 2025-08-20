@@ -12,6 +12,7 @@ import org.springframework.messaging.handler.annotation.SendTo;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/accompany")
@@ -56,9 +57,10 @@ public class ChatRoomController {
 
     // 내가 속한 채팅방
     @GetMapping("/my-chatrooms")
-    public List<ChatRoom> getMyChatRooms(@RequestParam Long id) {
+    public List<ChatRoomResponse> getMyChatRooms(@RequestParam Long id) {
         return userService.getChatRoomsForUser(id);
     }
+
 
     @DeleteMapping("/chatroom/{chatRoomId}/exit")
     public ResponseEntity<String> exitChatRoom(@PathVariable Long chatRoomId, @RequestParam Long userId) {

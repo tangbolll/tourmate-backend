@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.fasterxml.jackson.annotation.JsonIgnore; // 👈 import 추가
 
 @Setter
 @Getter
@@ -53,7 +53,7 @@ public class User {
     //관계 나중에 설정
     // 동행 모집(호스트)
     @OneToMany(mappedBy = "host")
-    @JsonManagedReference
+    @JsonIgnore
     private List<Accompany> accompanies;
 
     //accompany participants
@@ -63,6 +63,7 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "accompany_id")
     )
+    @JsonIgnore
     private Set<Accompany> accompanyList = new HashSet<>();
 
 
@@ -73,19 +74,11 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "accompany_id")
     )
+    @JsonIgnore
     private Set<Accompany> applyList = new HashSet<>();
 
-
-    //chatroom participants
-    @ManyToMany
-    @JoinTable(
-            name = "participant_chat",
-            joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "chatroom_id")
-    )
-    private List<ChatRoom> chatRoomList = new ArrayList<>();
-
     @OneToMany(mappedBy = "sender")
+    @JsonIgnore
     private List<ChatMessage> messages = new ArrayList<>();
 
     // 내 여행 owner
@@ -100,4 +93,13 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "myTour_id")
     )
     private List<MyTour> myTourParticipant = new ArrayList<>();
+
+    @ManyToMany(mappedBy = "users", fetch = FetchType.EAGER) // ChatRoom의 'users' 필드를 매핑
+    @JsonIgnore
+    private Set<ChatRoom> chatRooms = new HashSet<>();
+
+    public void addChatRoom(ChatRoom chatRoom) {
+        this.chatRooms.add(chatRoom);
+        chatRoom.getUsers().add(this);
+    }
 }

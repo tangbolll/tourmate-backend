@@ -7,12 +7,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
+import Tourmate.accompany.dto.UserResponse;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import Tourmate.accompany.domain.ChatRoom;
+import com.fasterxml.jackson.annotation.JsonIgnore; // 👈 import 추가
+
 
 @Entity
 @Getter
@@ -71,7 +72,7 @@ public class Accompany {
     //host
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "host_id")
-    @JsonBackReference
+    @JsonIgnore
     private User host;
 
     //participants
