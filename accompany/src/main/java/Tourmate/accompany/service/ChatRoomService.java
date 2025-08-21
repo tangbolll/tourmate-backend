@@ -42,6 +42,8 @@ public class ChatRoomService {
         return chatRoomRepository.save(chatRoom);
     }
 
+    
+
     // 🔧 통합된 메서드 - 조회 또는 생성 (중복 방지)
     @Transactional
     public ChatRoomResponse getOrCreateChatRoomByAccompanyId(Long accompanyId) {
@@ -165,6 +167,15 @@ public class ChatRoomService {
         chatRoomRepository.save(chatRoom);
     }
 
-    // 🗑️ 삭제된 메서드들 (위험하므로 제거)
-    // - getChatRoomByAccompanyId() → getOrCreateChatRoomByAccompanyId()로 대체
+    public ChatRoomResponse getChatRoomById(Long chatRoomId) {
+    ChatRoom chatRoom = chatRoomRepository.findById(chatRoomId)
+        .orElseThrow(() -> new IllegalArgumentException("채팅방을 찾을 수 없습니다: " + chatRoomId));
+    
+    if (!chatRoom.isActive()) {
+        throw new IllegalStateException("비활성화된 채팅방입니다.");
+    }
+    
+    return new ChatRoomResponse(chatRoom);
+    }
+
 }

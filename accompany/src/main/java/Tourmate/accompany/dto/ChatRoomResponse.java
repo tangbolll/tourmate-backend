@@ -17,11 +17,13 @@ public class ChatRoomResponse {
     private boolean active;
     private List<UserResponse> participants;
     private String latestMessage;
+    private Long accompanyId;
 
     public ChatRoomResponse(ChatRoom chatRoom){
         this.roomName= chatRoom.getRoomName();
         this.id = chatRoom.getId();
         this.createdAt = LocalDateTime.now();
+        this.accompanyId = chatRoom.getAccompany().getId();
         this.active = chatRoom.isActive();
         // Lazy 강제 초기화
         if (chatRoom.getUsers() != null) {

@@ -49,6 +49,25 @@ public class ChatRoomController {
         }
     }
 
+    // 채팅리스트 -> 하나의 채팅룸으로 접근
+    @GetMapping("/chatroom/{chatRoomId}")
+    public ResponseEntity<ChatRoomResponse> getChatRoomById(@PathVariable Long chatRoomId) {
+        try {
+            System.out.println("채팅방 직접 조회 요청: chatRoomId=" + chatRoomId);
+            
+            ChatRoomResponse chatRoom = chatRoomService.getChatRoomById(chatRoomId);
+            return ResponseEntity.ok(chatRoom);
+            
+        } catch (IllegalArgumentException e) {
+            System.err.println("❌ 잘못된 요청: " + e.getMessage());
+            return ResponseEntity.badRequest().build();
+            
+        } catch (Exception e) {
+            System.err.println("❌ 서버 오류: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
     // 이전 메시지 조회 (초기 로딩용)
     @GetMapping("/chatroom/{roomId}/messages")
     public List<ChatMessageResponse> getMessages(@PathVariable Long roomId) {
