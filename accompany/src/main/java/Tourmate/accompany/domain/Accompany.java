@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -24,11 +26,7 @@ public class Accompany {
     private String location;
     private String title;
     private String gender;
-
-
     private long maxRecruit;
-
-
     private String meetPlace;
     private LocalDateTime postDate;
     private LocalDateTime updateDate;
@@ -65,33 +63,35 @@ public class Accompany {
     @ElementCollection
     private Set<String> tag = new HashSet<>();
 
-
-    //관계 나중에 설정
-
-    //host
+    //host - 이미 @JsonBackReference가 있어서 OK
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "host_id")
     @JsonBackReference
     private User host;
 
-    //participants
+    //participants - JSON에서 제외 (순환 참조 방지)
     @ManyToMany(mappedBy = "accompanyList")
+    @JsonIgnore  // 추가: JSON 직렬화에서 제외
     private Set<User> participants = new HashSet<>();
 
-    //applicant
+    //applicant - JSON에서 제외 (순환 참조 방지)
     @ManyToMany(mappedBy = "applyList")
+    @JsonIgnore  // 추가: JSON 직렬화에서 제외
     private Set<User> applicants = new HashSet<>();
 
-    // ChatRoom for this Accompany
+    // ChatRoom for this Accompany - JSON에서 제외 (순환 참조 방지)
     @OneToOne(mappedBy = "accompany", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore  // 추가: JSON 직렬화에서 제외
     private ChatRoom chatRoom;
 
-    // 조ㅎ아요
+    // 좋아요 - JSON에서 제외 (성능상 이유)
     @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore  // 추가: JSON 직렬화에서 제외
     private List<AccompanyLike> likes = new ArrayList<>();
 
-    // 코멘트
+    // 코멘트 - JSON에서 제외 (성능상 이유)
     @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore  // 추가: JSON 직렬화에서 제외
     private List<Comment> comments = new ArrayList<>();
 
     // // 신청 상태 연관관계
