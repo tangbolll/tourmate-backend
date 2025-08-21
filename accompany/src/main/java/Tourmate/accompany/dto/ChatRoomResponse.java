@@ -1,9 +1,11 @@
 package Tourmate.accompany.dto;
 
+import Tourmate.accompany.domain.ChatMessage;
 import Tourmate.accompany.domain.ChatRoom;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -14,6 +16,7 @@ public class ChatRoomResponse {
     private LocalDateTime createdAt;
     private boolean active;
     private List<UserResponse> participants;
+    private String latestMessage;
 
     public ChatRoomResponse(ChatRoom chatRoom){
         this.roomName= chatRoom.getRoomName();
@@ -27,5 +30,19 @@ public class ChatRoomResponse {
                     .map(UserResponse::new)
                     .collect(Collectors.toList());
         }
+
+        if (chatRoom.getMessages() != null && !chatRoom.getMessages().isEmpty()) {
+            chatRoom.getMessages().size(); // Lazy 강제 초기화
+            ChatMessage lastMessage = chatRoom.getMessages().stream()
+                    .max(Comparator.comparing(ChatMessage::getSendTime))
+                    .orElse(null);
+
+            if (lastMessage != null) {
+                this.latestMessage = lastMessage.getContent();
+            }
+        } else {
+            this.latestMessage = ""; // 메시지가 없으면 빈 문자열 처리
+        }
+
     }
 }

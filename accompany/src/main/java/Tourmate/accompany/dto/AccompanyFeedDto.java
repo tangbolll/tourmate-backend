@@ -26,6 +26,11 @@ public class AccompanyFeedDto {
     private long maxRecruit;
     private String accompanyStatus;
     private String userApplicationStatus;
+    private String gender;
+    private Set<String> ageGroup;
+
+    private Set<String> category;
+    private Set<String> tag;
 
 
 
@@ -50,6 +55,10 @@ public class AccompanyFeedDto {
                 ? accompany.getStatus().name()
                 : "RECRUITING";
         this.userApplicationStatus = userApplicationStatus; // 여기서 값을 넣음
+        this.tag = accompany.getTag();
+        this.gender = accompany.getGender();
+        this.ageGroup = accompany.getAgeGroup();
+        this.category = accompany.getCategory();
     }
     // setter 메서드 (기존 호환성 유지)
     public void setUserApplicationStatus(String userApplicationStatus) {
