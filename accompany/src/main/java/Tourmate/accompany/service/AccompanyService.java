@@ -25,13 +25,8 @@ import io.awspring.cloud.s3.S3Template;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
-import java.util.UUID;
 import java.io.IOException;
 
 @Service
@@ -188,21 +183,24 @@ public class AccompanyService {
     //     return accompanyOptional;
     // }
 
-        public Optional<AccompanyDetailResponse> getAccompanyById(Long postId) {
-        Optional<Accompany> accompanyOptional = accompanyRepository.findByIdWithImageUrls(postId);
-        
-        accompanyOptional.ifPresent(accompany -> {
-            System.out.println("Image URLs size: " + (accompany.getImageUrls() != null ? accompany.getImageUrls().size() : "null"));
-            if (accompany.getImageUrls() != null) {
-                accompany.getImageUrls().forEach(url -> System.out.println("Image URL: " + url));
-            }
-            
-            accompany.incrementViews();
-            accompanyRepository.save(accompany);
-        });
-        
-        return accompanyOptional;
+    public Optional<AccompanyDetailResponse> getAccompanyById(Long postId) {
+        return accompanyRepository.findByIdWithImageUrls(postId)
+                .map(accompany -> {
+                    // 이미지 로그
+                    System.out.println("Image URLs size: " + (accompany.getImageUrls() != null ? accompany.getImageUrls().size() : "null"));
+                    if (accompany.getImageUrls() != null) {
+                        accompany.getImageUrls().forEach(url -> System.out.println("Image URL: " + url));
+                    }
+
+                    // 조회수 증가
+                    accompany.incrementViews();
+                    accompanyRepository.save(accompany);
+
+                    // Accompany -> AccompanyDetailResponse 변환
+                    return new AccompanyDetailResponse(accompany);
+                });
     }
+
     // 동행 수정
     public Accompany updateAccompany(Long id, Accompany updated) {
         Accompany existing = accompanyRepository.findById(id)
@@ -699,5 +697,46 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
             application.setWatched(true);
         }
         accompanyStatusRepository.saveAll(unreadApplications);
+    }
+    /**
+     * 동행 신청자 목록 조회 (PENDING 상태)
+     * 기존 AccompanyStatusRepository 활용
+     */
+    public List<User> getApplicantsByAccompanyId(Long accompanyId) {
+        // 1단계: AccompanyStatusRepository에 메서드 추가 필요
+        List<AccompanyStatus> pendingApplications = accompanyStatusRepository.findByAccompanyIdAndStatus(accompanyId, ApplicationStatus.PENDING);
+
+        return pendingApplications.stream()
+                .map(AccompanyStatus::getUser)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 동행 참가자 목록 조회 (ACCEPTED 상태 + 호스트)
+     */
+    public List<User> getParticipantsByAccompanyId(Long accompanyId) {
+        Optional<Accompany> accompanyOpt = accompanyRepository.findById(accompanyId);
+        if (accompanyOpt.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        Accompany accompany = accompanyOpt.get();
+        List<User> participants = new ArrayList<>();
+
+        // 호스트 추가 (getHost() 사용)
+        if (accompany.getHost() != null) {
+            participants.add(accompany.getHost());
+        }
+
+        // ACCEPTED 상태인 참가자들 추가
+        List<AccompanyStatus> acceptedApplications = accompanyStatusRepository.findByAccompanyIdAndStatus(accompanyId, ApplicationStatus.ACCEPTED);
+
+        List<User> acceptedUsers = acceptedApplications.stream()
+                .map(AccompanyStatus::getUser)
+                .collect(Collectors.toList());
+
+        participants.addAll(acceptedUsers);
+
+        return participants;
     }
 }

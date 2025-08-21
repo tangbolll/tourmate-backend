@@ -1,8 +1,6 @@
 package Tourmate.accompany.controller;
 
-import Tourmate.accompany.domain.Accompany;
-import Tourmate.accompany.domain.ChatRoom;
-import Tourmate.accompany.domain.TravelSchedule;
+import Tourmate.accompany.domain.*;
 import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.AccompanyService;
 import Tourmate.accompany.service.ChatMessageService;
@@ -12,7 +10,6 @@ import Tourmate.accompany.service.MyTourService;
 import Tourmate.accompany.service.PostcardService;
 import Tourmate.accompany.service.TravelScheduleService;
 import Tourmate.accompany.service.UserService;
-import Tourmate.accompany.domain.AccompanyStatus;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.data.domain.Page;
@@ -125,42 +122,43 @@ public class AccompanyHomeController {
     // 동행 상세
     @GetMapping("/AccompanyPost")
     public ResponseEntity<AccompanyDetailResponse> getAccompanyDetail(
-            @RequestParam Long postId, 
+            @RequestParam Long postId,
             @RequestParam(required = false) Long userId) {
         try {
-            Optional<Accompany> accompanyOpt = accompanyService.getAccompanyById(postId);
+            // 1️⃣ DTO 그대로 받아오기
+            Optional<AccompanyDetailResponse> accompanyOpt = accompanyService.getAccompanyById(postId);
             if (accompanyOpt.isEmpty()) {
                 return ResponseEntity.notFound().build();
             }
-            
-            Accompany accompany = accompanyOpt.get();
-            
-            // 🔥 my-applications와 동일한 방식으로 DTO 생성
-            AccompanyDetailResponse response = new AccompanyDetailResponse(accompany);
-            
-            // 🔥 실제 DB에서 사용자 신청 상태 조회 (my-applications와 동일한 로직)
+
+            AccompanyDetailResponse response = accompanyOpt.get(); // DTO 그대로 사용
+
+            // 2️⃣ 사용자 신청 상태 조회
             if (userId != null) {
                 List<AccompanyApplicationStatusDto> userApplications = accompanyService.findAppliedAccompanies(userId);
                 AccompanyApplicationStatusDto userApplication = userApplications.stream()
-                    .filter(app -> app.getId().equals(postId))
-                    .findFirst()
-                    .orElse(null);
-                
+                        .filter(app -> app.getId().equals(postId))
+                        .findFirst()
+                        .orElse(null);
+
                 if (userApplication != null) {
-                    response.setUserApplicationStatus(userApplication.getAccompanyStatus());
-                    System.out.println(" my-applications 방식으로 찾은 상태: " + userApplication.getAccompanyStatus());
+                    // DTO 필드 확인 후 세팅
+                    response.setUserApplicationStatus(userApplication.getUserApplicationStatus());
+                    System.out.println(" my-applications 방식으로 찾은 상태: " + userApplication.getUserApplicationStatus());
                 } else {
                     response.setUserApplicationStatus(null);
                     System.out.println(" 신청 내역 없음");
                 }
             }
-            
+
             return ResponseEntity.ok(response);
+
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
+
 
     @PostMapping(value = "/create")
     public ResponseEntity<?> createAccompany(
@@ -311,18 +309,19 @@ public class AccompanyHomeController {
     public ResponseEntity<Map<String, Object>> checkChatAccess(@PathVariable Long accompanyId, @RequestParam Long userId) {
         try {
             boolean hasAccess = accompanyService.canUserAccessChat(accompanyId, userId);
-            Optional<Accompany> accompanyOpt = accompanyService.getAccompanyById(accompanyId);
-            
+            Optional<AccompanyDetailResponse> accompanyOpt = accompanyService.getAccompanyById(accompanyId);
+
             if (accompanyOpt.isPresent()) {
-                Accompany accompany = accompanyOpt.get();
+                AccompanyDetailResponse accompany = accompanyOpt.get(); // ✅ AccompanyDetailResponse 타입
+
                 return ResponseEntity.ok(Map.of(
-                    "canAccess", hasAccess,
-                    "isCompleted", accompany.getStatus() == Accompany.AccompanyStatus.COMPLETED,
-                    "isParticipant", hasAccess,
-                    "message", hasAccess ? "채팅 접근 가능" : "채팅 접근 불가"
+                        "canAccess", hasAccess,
+                        "isCompleted", "COMPLETED".equals(accompany.getAccompanyStatus()),
+                        "isParticipant", hasAccess,
+                        "message", hasAccess ? "채팅 접근 가능" : "채팅 접근 불가"
                 ));
             }
-            
+
             return ResponseEntity.notFound().build();
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -356,81 +355,67 @@ public class AccompanyHomeController {
     // 동행 관리 데이터 조회 (신청자 목록 + 참가자 목록)
     @GetMapping("/{accompanyId}")
     public ResponseEntity<Map<String, Object>> getAccompanyManagementData(
-            @PathVariable Long accompanyId, 
+            @PathVariable Long accompanyId,
             @RequestParam(required = false) Long userId) {
         try {
-            Optional<Accompany> accompanyOpt = accompanyService.getAccompanyById(accompanyId);
+            // Optional<AccompanyDetailResponse> 반환
+            Optional<AccompanyDetailResponse> accompanyOpt = accompanyService.getAccompanyById(accompanyId);
             if (accompanyOpt.isEmpty()) {
                 return ResponseEntity.notFound().build();
             }
-            
-            Accompany accompany = accompanyOpt.get();
-            
-            // 기본 동행 정보
-            AccompanyDetailResponse accompanyInfo = new AccompanyDetailResponse(accompany);
-            
-            // 사용자별 신청 상태 설정 (기존 로직과 동일)
+
+            AccompanyDetailResponse accompanyInfo = accompanyOpt.get();
+
+            // 사용자별 신청 상태
             if (userId != null) {
-                List<AccompanyDetailResponse> userApplications = accompanyService.findAppliedAccompanies(userId);
-                AccompanyDetailResponse userApplication = userApplications.stream()
-                    .filter(app -> app.getId().equals(accompanyId))
-                    .findFirst()
-                    .orElse(null);
-                
-                if (userApplication != null) {
-                    accompanyInfo.setUserApplicationStatus(userApplication.getUserApplicationStatus());
-                } else {
-                    accompanyInfo.setUserApplicationStatus(null);
-                }
-                
+                List<AccompanyApplicationStatusDto> userApplications = accompanyService.findAppliedAccompanies(userId);
+                AccompanyApplicationStatusDto userApplication = userApplications.stream()
+                        .filter(app -> app.getId() != null && app.getId().equals(accompanyId))
+                        .findFirst()
+                        .orElse(null);
+
+                accompanyInfo.setUserApplicationStatus(
+                        userApplication != null ? userApplication.getUserApplicationStatus() : null
+                );
             }
-            
-            // 신청자 목록 조회 (PENDING 상태인 사용자들)
+
+            // 신청자 목록 (PENDING)
             List<Map<String, Object>> applicants = accompanyService.getApplicantsByAccompanyId(accompanyId)
                     .stream()
                     .map(applicant -> {
-                        Map<String, Object> applicantData = new HashMap<>();
-                        applicantData.put("id", applicant.getUserId());
-                        applicantData.put("email", applicant.getEmail());
-                        applicantData.put("nickname", applicant.getNickname());
-                        applicantData.put("gender", applicant.getGender());
-                        applicantData.put("age", applicant.getAge());
-                        applicantData.put("profileImage", applicant.getProfileImage());
-                        applicantData.put("tags", applicant.getTags());
-                        return applicantData;
+                        Map<String, Object> data = new HashMap<>();
+                        data.put("id", applicant.getUserId());
+                        data.put("nickname", applicant.getNickname());
+                        return data;
                     })
                     .collect(Collectors.toList());
-            
-            // 참가자 목록 조회 (ACCEPTED 상태인 사용자들 + 호스트)
+
+            // 참가자 목록 (ACCEPTED + 호스트)
             List<Map<String, Object>> participants = accompanyService.getParticipantsByAccompanyId(accompanyId)
                     .stream()
                     .map(participant -> {
-                        Map<String, Object> participantData = new HashMap<>();
-                        participantData.put("id", participant.getUserId());
-                        participantData.put("email", participant.getEmail());
-                        participantData.put("nickname", participant.getNickname());
-                        participantData.put("gender", participant.getGender());
-                        participantData.put("age", participant.getAge());
-                        participantData.put("profileImage", participant.getProfileImage());
-                        participantData.put("tags", participant.getTags());
-                        participantData.put("isHost", participant.getNickname().equals(accompany.getHost().getNickname()));
-                        return participantData;
+                        Map<String, Object> data = new HashMap<>();
+                        data.put("id", participant.getUserId());
+                        data.put("nickname", participant.getNickname());
+                        // 호스트 여부: AccompanyDetailResponse에 저장된 userId와 비교
+                        data.put("isHost", participant.getUserId().equals(accompanyInfo.getUserId()));
+                        return data;
                     })
                     .collect(Collectors.toList());
-            
-            // 응답 데이터 구성
+
             Map<String, Object> response = new HashMap<>();
             response.put("accompanyInfo", accompanyInfo);
             response.put("applicants", applicants);
             response.put("participants", participants);
-            response.put("applications", applicants); // 호환성을 위해 동일한 데이터를 applications로도 제공
-            
+            response.put("applications", applicants); // 호환성
+
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(Map.of("error", "동행 관리 데이터 조회 중 오류가 발생했습니다: " + e.getMessage()));
+                    .body(Map.of("error", "동행 관리 데이터 조회 중 오류 발생: " + e.getMessage()));
         }
     }
+
 }
