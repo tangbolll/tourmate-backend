@@ -8,13 +8,20 @@ import Tourmate.accompany.dto.MyTourDetailResponse;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -36,89 +43,113 @@ public class MyTourService {
     @Value("${tour.api.key}")
     private String serviceKey;
 
-    // 👈 반복되는 API 호출 로직을 하나의 private 메서드로 추출합니다.
-    private String callTourApi(UriComponentsBuilder builder) {
-        URI uri = builder.build().toUri();
-        // 👈 API 호출을 한 번만 하도록 수정했습니다.
-        return restTemplate.getForObject(uri, String.class);
-    }
 
+    // 👈 반복되는 API 호출 로직을 하나의 private 메서드로 추출합니다.
+
+    // 🔹 RestTemplate.execute() 기반 API 호출
+    private String callTourApi(String baseUrl, Map<String, String> queryParams) {
+        try {
+            // 🔹 서비스키는 안전하게 인코딩
+            String encodedKey = URLEncoder.encode(serviceKey, StandardCharsets.UTF_8);
+
+            // 🔹 쿼리 파라미터 문자열 생성
+            StringBuilder queryBuilder = new StringBuilder();
+            queryBuilder.append("serviceKey=").append(encodedKey);
+
+            for (Map.Entry<String, String> entry : queryParams.entrySet()) {
+                queryBuilder.append("&")
+                        .append(entry.getKey())
+                        .append("=")
+                        .append(URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
+            }
+
+            // 🔹 최종 URI 생성
+            String uriString = baseUrl + "?" + queryBuilder.toString();
+            URI uri = URI.create(uriString);
+
+            System.out.println("Calling API URL: " + uri);
+
+            // 🔹 RestTemplate.execute()로 호출
+            return restTemplate.execute(
+                    uri,
+                    HttpMethod.GET,
+                    request -> request.getHeaders().set("User-Agent", "Mozilla/5.0"),
+                    response -> new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8)
+            );
+
+        } catch (Exception e) {
+            throw new RuntimeException("Tour API 호출 실패", e);
+        }
+    }
     // 시도 지역 코드 조회 1 : 광역자치단체 정보 반환
     public String getAllArea() {
-        String url = "http://apis.data.go.kr/B551011/KorService2/areaCode2";
-
-        // 👈 UriComponentsBuilder를 사용해 파라미터를 체계적으로 추가합니다.
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
-                .queryParam("serviceKey", serviceKey)
-                .queryParam("numOfRows", 17)
-                .queryParam("MobileOS", "ETC")
-                .queryParam("MobileApp", "TourMate")
-                .queryParam("_type", "json");
-
-        return callTourApi(builder);
+        String baseUrl = "https://apis.data.go.kr/B551011/KorService2/areaCode2";
+        Map<String, String> params = Map.of(
+                "numOfRows", "17",
+                "MobileOS", "ETC",
+                "MobileApp", "TourMate",
+                "_type", "json"
+        );
+        return callTourApi(baseUrl, params);
     }
 
     // 시도 지역 코드 조회 2 : 광역자치단체 코드를 받아 기초자치단체 정보 반환
     public String getAreaByCode(Long areaCode) {
-        String url = "http://apis.data.go.kr/B551011/KorService2/areaCode2";
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
-                .queryParam("serviceKey", serviceKey)
-                .queryParam("numOfRows", 100)
-                .queryParam("MobileOS", "ETC")
-                .queryParam("MobileApp", "TourMate")
-                .queryParam("_type", "json")
-                .queryParam("areaCode", areaCode);
-
-        return callTourApi(builder);
+        String baseUrl = "https://apis.data.go.kr/B551011/KorService2/areaCode2";
+        Map<String, String> params = Map.of(
+                "numOfRows", "100",
+                "MobileOS", "ETC",
+                "MobileApp", "TourMate",
+                "_type", "json",
+                "areaCode", areaCode.toString()
+        );
+        return callTourApi(baseUrl, params);
     }
 
     // 지역 기반 관광 정보 조회: 특정 지역코드
     public String getTourInfoByArea(Long areaCode, Long sigunguCode) {
-        String url = "http://apis.data.go.kr/B551011/KorService2/areaBasedList2";
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
-                .queryParam("serviceKey", serviceKey)
-                .queryParam("numOfRows", 1000)
-                .queryParam("pageNo", 1)
-                .queryParam("MobileOS", "ETC")
-                .queryParam("MobileApp", "TourMate")
-                .queryParam("_type", "json")
-                .queryParam("areaCode", areaCode)
-                .queryParam("sigunguCode", sigunguCode);
-
-        return callTourApi(builder);
+        String baseUrl = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
+        Map<String, String> params = Map.of(
+                "numOfRows", "1000",
+                "pageNo", "1",
+                "MobileOS", "ETC",
+                "MobileApp", "TourMate",
+                "_type", "json",
+                "areaCode", areaCode.toString(),
+                "sigunguCode", sigunguCode.toString()
+        );
+        return callTourApi(baseUrl, params);
     }
-
 
     // 공통정보 조회: 타입별 공통정보
     public String getDetailInfo1(Long contentId) {
-        String url = "http://apis.data.go.kr/B551011/KorService2/detailCommon2";
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
-                .queryParam("serviceKey", serviceKey)
-                .queryParam("numOfRows", 1000)
-                .queryParam("pageNo", 1)
-                .queryParam("MobileOS", "ETC")
-                .queryParam("MobileApp", "TourMate")
-                .queryParam("_type", "json")
-                .queryParam("contentId", contentId);
-
-        return callTourApi(builder);
+        String baseUrl = "https://apis.data.go.kr/B551011/KorService2/detailCommon2";
+        Map<String, String> params = Map.of(
+                "numOfRows", "1000",
+                "pageNo", "1",
+                "MobileOS", "ETC",
+                "MobileApp", "TourMate",
+                "_type", "json",
+                "contentId", contentId.toString()
+        );
+        return callTourApi(baseUrl, params);
     }
 
     // 소개정보 조회: 타입별 공통정보
     public String getDetailInfo2(Long contentId, Long contentTypeId) {
-        String url = "http://apis.data.go.kr/B551011/KorService2/detailIntro2";
-        UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(url)
-                .queryParam("serviceKey", serviceKey)
-                .queryParam("numOfRows", 1000)
-                .queryParam("pageNo", 1)
-                .queryParam("MobileOS", "ETC")
-                .queryParam("MobileApp", "TourMate")
-                .queryParam("_type", "json")
-                .queryParam("contentId", contentId)
-                .queryParam("contentTypeId", contentTypeId);
-
-        return callTourApi(builder);
+        String baseUrl = "https://apis.data.go.kr/B551011/KorService2/detailIntro2";
+        Map<String, String> params = Map.of(
+                "numOfRows", "1000",
+                "pageNo", "1",
+                "MobileOS", "ETC",
+                "MobileApp", "TourMate",
+                "_type", "json",
+                "contentId", contentId.toString(),
+                "contentTypeId", contentTypeId.toString()
+        );
+        return callTourApi(baseUrl, params);
     }
+
 
     //전체 내 여행 목록
     @Transactional(readOnly = true)
