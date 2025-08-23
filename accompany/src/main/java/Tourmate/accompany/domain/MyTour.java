@@ -40,6 +40,7 @@ public class MyTour {
     private Integer nightCount;  //n박
     private Integer dayCount;  //n일
 
+    @JsonIgnore
     @OneToMany(mappedBy = "travel", cascade = CascadeType.ALL)
     private List<TravelSchedule> schedules = new ArrayList<>();
 

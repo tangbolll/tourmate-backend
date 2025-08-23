@@ -51,6 +51,7 @@ public class TravelScheduleService {
         travelSchedule.setLatitude(newSchedule.getLatitude());
         travelSchedule.setLongitude(newSchedule.getLongitude());
         travelSchedule.setMemo(newSchedule.getMemo());
+        travelSchedule.setTravel(travel);
 
         TravelSchedule savedSchedule = travelScheduleRepository.save(travelSchedule);
 
