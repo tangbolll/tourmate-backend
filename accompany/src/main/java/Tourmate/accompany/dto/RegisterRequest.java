@@ -4,11 +4,13 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.util.List;
+import jakarta.validation.constraints.NotBlank;
 
 @Getter
 @Setter
 public class RegisterRequest {
     private String username;
+    @NotBlank(message = "Password cannot be blank")
     private String password;
     private String email;
     private String nickname;

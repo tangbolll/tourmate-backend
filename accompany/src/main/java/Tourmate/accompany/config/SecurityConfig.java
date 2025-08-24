@@ -40,8 +40,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                                                .requestMatchers("/").permitAll()
+                        .requestMatchers("/api/auth/register").permitAll() // Explicitly permit register
                         .requestMatchers("/api/auth/**").permitAll() // Permit general auth endpoints
+                        .requestMatchers("/").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // Allow OPTIONS requests for all paths
                         // API 경로들을 인증 없이 접근 가능하도록 수정
                         .requestMatchers("/login/oauth2/code/kakao", "/").permitAll()

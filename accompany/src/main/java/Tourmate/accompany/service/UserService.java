@@ -32,5 +32,7 @@ public class UserService {
         return userRepository.findById(userId).orElse(null).getChatRoomList();
     }
 
-    
+    public boolean isNicknameTaken(String nickname) {
+        return userRepository.findByNickname(nickname) != null;
+    }
 }
