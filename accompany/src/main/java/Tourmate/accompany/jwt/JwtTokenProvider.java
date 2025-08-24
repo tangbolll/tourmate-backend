@@ -75,7 +75,20 @@ public class JwtTokenProvider {
         try {
             Jws<Claims> claims = Jwts.parserBuilder().setSigningKey(secretKey).build().parseClaimsJws(jwtToken);
             return !claims.getBody().getExpiration().before(new Date());
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            System.err.println("Invalid JWT signature: " + e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.MalformedJwtException e) {
+            System.err.println("Invalid JWT token: " + e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.ExpiredJwtException e) {
+            System.err.println("Expired JWT token: " + e.getMessage());
+            return false;
+        } catch (io.jsonwebtoken.UnsupportedJwtException e) {
+            System.err.println("Unsupported JWT token: " + e.getMessage());
+            return false;
         } catch (Exception e) {
+            System.err.println("Other JWT validation error: " + e.getMessage());
             return false;
         }
     }

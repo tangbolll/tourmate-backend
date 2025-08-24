@@ -32,8 +32,7 @@ public class User {
     @Column(unique = true)
     private String phoneNumber;
 
-    @Column(unique = true)
-    private String username;
+    
 
     @ElementCollection
     @Size(max = 4)
@@ -113,6 +112,24 @@ public class User {
         this.nickname = nickname;
         this.email = email;
         this.profileImage = profileImage;
+        this.registrationDate = LocalDateTime.now();
+    }
+
+    // General registration constructor
+    public User(String password, String email, String nickname, String phoneNumber,
+                String firstname, String lastname, String gender, Long age, String profileImage,
+                List<String> tags, List<String> preference) {
+        this.password = password;
+        this.email = email;
+        this.nickname = nickname;
+        this.phoneNumber = phoneNumber;
+        this.firstname = firstname;
+        this.lastname = lastname;
+        this.gender = gender;
+        this.age = age;
+        this.profileImage = profileImage;
+        this.tags = tags;
+        this.preference = preference;
         this.registrationDate = LocalDateTime.now();
     }
 }
