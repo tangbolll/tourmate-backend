@@ -14,11 +14,12 @@ public class ScheduleDetailResponse {
     private String timeSlot;
     private String title;
     private String tag;
-    private String attributeTitle;
+    private String locationTitle;
     private String location;
     private double latitude;
     private double longitude;
     private String memo;
+    private String tip;
 
     public ScheduleDetailResponse(TravelSchedule schedule) {
         this.id = schedule.getId();
@@ -26,10 +27,11 @@ public class ScheduleDetailResponse {
         this.timeSlot = schedule.getTimeSlot();
         this.title = schedule.getTitle();
         this.tag = schedule.getTag();
-        this.attributeTitle = schedule.getAttributeTitle();
+        this.locationTitle = schedule.getLocationTitle();
         this.location = schedule.getLocation();
         this.latitude = schedule.getLatitude();
         this.longitude = schedule.getLongitude();
         this.memo = schedule.getMemo();
+        this.tip = schedule.getTip();
     }
 }

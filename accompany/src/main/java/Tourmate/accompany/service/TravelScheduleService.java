@@ -46,7 +46,7 @@ public class TravelScheduleService {
         travelSchedule.setTimeSlot(newSchedule.getTimeSlot());
         travelSchedule.setTitle(newSchedule.getTitle());
         travelSchedule.setTag(newSchedule.getTag());
-        travelSchedule.setAttributeTitle(newSchedule.getAttributeTitle());
+        travelSchedule.setLocationTitle(newSchedule.getLocationTitle());
         travelSchedule.setLocation(newSchedule.getLocation());
         travelSchedule.setLatitude(newSchedule.getLatitude());
         travelSchedule.setLongitude(newSchedule.getLongitude());
@@ -102,7 +102,7 @@ public class TravelScheduleService {
         travelSchedule.setTimeSlot(updateSchedule.getTimeSlot());
         travelSchedule.setTitle(updateSchedule.getTitle());
         travelSchedule.setTag(updateSchedule.getTag());
-        travelSchedule.setAttributeTitle(updateSchedule.getAttributeTitle());
+        travelSchedule.setLocationTitle(updateSchedule.getLocationTitle());
         travelSchedule.setLocation(updateSchedule.getLocation());
         travelSchedule.setLatitude(updateSchedule.getLatitude());
         travelSchedule.setLongitude(updateSchedule.getLongitude());

@@ -74,7 +74,7 @@ public class MyTourController {
 
     //여행일정 수정
     @PutMapping("/{id}")
-    public MyTour updateMyTour(@PathVariable Long id, @RequestBody MyTourCreatedRequest request) {
+    public MyTourDetailResponse updateMyTour(@PathVariable Long id, @RequestBody MyTourCreatedRequest request) {
         return myTourService.updateTour(id, request);
     }
 

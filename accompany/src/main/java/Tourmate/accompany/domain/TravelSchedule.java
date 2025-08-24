@@ -22,7 +22,7 @@ public class TravelSchedule {
     private String tag;
 
     //관광지 정보 (API)
-    private String attributeTitle;
+    private String locationTitle;
     private String location;
     private double latitude;
     private double longitude;
@@ -33,6 +33,7 @@ public class TravelSchedule {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "travel_id")
     private MyTour travel;
+    private String tip;
 
 }
 

@@ -16,12 +16,13 @@ public class ScheduleCreateRequest {
     private String tag;
 
     //관광지 정보 (API)
-    private String attributeTitle;
+    private String locationTitle;
     private String location;
     private double latitude;
     private double longitude;
 
     private String memo;
+    private String tip;
 
     private Long travelId;
 }

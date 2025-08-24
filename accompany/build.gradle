@@ -32,10 +32,13 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	//runtimeOnly 'com.h2database:h2' // 또는 사용 중인 DB (예: MySQL, PostgreSQL 등)
 	implementation 'org.springframework.boot:spring-boot-starter-aop'
-	compileOnly 'org.projectlombok:lombok:1.18.20'
-	annotationProcessor 'org.projectlombok:lombok:1.18.20'
+	compileOnly 'org.projectlombok:lombok:1.18.30'
+	annotationProcessor 'org.projectlombok:lombok:1.18.30'
+
 	//웹소켓
 	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+	//OpenAI
+	implementation 'com.theokanning.openai-gpt3-java:client:0.12.0'
 
 }
 
@@ -43,6 +46,7 @@ dependencyManagement {
 	imports {
 		mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
 	}
+
 }
 
 tasks.named('test') {

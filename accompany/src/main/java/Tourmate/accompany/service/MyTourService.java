@@ -1,10 +1,13 @@
 package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.MyTour;
+import Tourmate.accompany.domain.Region;
+import Tourmate.accompany.domain.Sigungu;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.MyTourBriefResponse;
 import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourDetailResponse;
+import Tourmate.accompany.dto.RegionDTO;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +23,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -206,18 +210,40 @@ public class MyTourService {
         MyTour myTour = new MyTour();
         myTour.setOwner(owner);
         myTour.setTitle(newTour.getTitle());
-        myTour.setAreaCode(newTour.getAreaCode());
-        myTour.setSigunguCode(newTour.getSigunguCode());
-        myTour.setAreaName(newTour.getAreaName());
-        myTour.setSigunguName(newTour.getSigunguName());
         myTour.setPeriodType(newTour.getPeriodType());
 
         if (newTour.getPeriodType() == 1) {
             myTour.setStartDate(newTour.getStartDate());
             myTour.setEndDate(newTour.getEndDate());
+            myTour.setNightCount(null);
+            myTour.setDayCount(null);
         } else {
             myTour.setNightCount(newTour.getNightCount());
             myTour.setDayCount(newTour.getDayCount());
+            myTour.setStartDate(null);
+            myTour.setEndDate(null);
+        }
+
+        // ✅ Region & Sigungu 매핑
+        if (newTour.getRegions() != null) {
+            for (MyTourCreatedRequest.RegionDTO r : newTour.getRegions()) {
+                Region region = new Region();
+                region.setAreaCode(r.getAreaCode());
+                region.setAreaName(r.getAreaName());
+                region.setTour(myTour);
+
+                if (r.getSigungu() != null) {
+                    for (MyTourCreatedRequest.RegionDTO.SigunguDTO s : r.getSigungu()) {
+                        Sigungu sigungu = new Sigungu();
+                        sigungu.setCode(s.getKey());
+                        sigungu.setName(s.getName());
+                        sigungu.setRegion(region);
+                        region.getSigunguList().add(sigungu);
+                    }
+                }
+
+                myTour.getRegions().add(region);
+            }
         }
 
         MyTour saved = myTourRepository.save(myTour);
@@ -232,30 +258,60 @@ public class MyTourService {
 
     //여행 스케줄 수정
     @Transactional
-    public MyTour updateTour(Long id, MyTourCreatedRequest updateTour){
+    public MyTourDetailResponse updateTour(Long id, MyTourCreatedRequest updateTour) {
         MyTour myTour = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다."));
 
-        myTour.setTitle(updateTour.getTitle());
-        myTour.setAreaCode(updateTour.getAreaCode());
-        myTour.setSigunguCode(updateTour.getSigunguCode());
-        myTour.setAreaName(updateTour.getAreaName()); // 이름 업데이트 추가
-        myTour.setSigunguName(updateTour.getSigunguName()); // 이름 업데이트 추가
-        myTour.setPeriodType(updateTour.getPeriodType());
-
-        if (updateTour.getPeriodType() == 1) {
-            myTour.setStartDate(updateTour.getStartDate());
-            myTour.setEndDate(updateTour.getEndDate());
-            myTour.setNightCount(null);
-            myTour.setDayCount(null);
-        } else {
-            myTour.setNightCount(updateTour.getNightCount());
-            myTour.setDayCount(updateTour.getDayCount());
-            myTour.setStartDate(null);
-            myTour.setEndDate(null);
+        // 1️⃣ Title 업데이트
+        if (updateTour.getTitle() != null && !updateTour.getTitle().isEmpty()) {
+            myTour.setTitle(updateTour.getTitle());
         }
-        return myTour; // @Transactional에 의해 변경사항은 자동 저장됨
+
+        // 2️⃣ PeriodType 및 날짜/기간 업데이트
+        if (updateTour.getPeriodType() != null) {
+            myTour.setPeriodType(updateTour.getPeriodType());
+            if (updateTour.getPeriodType() == 1) { // 날짜 기반
+                myTour.setStartDate(updateTour.getStartDate());
+                myTour.setEndDate(updateTour.getEndDate());
+                myTour.setNightCount(null);
+                myTour.setDayCount(null);
+            } else { // 기간 기반
+                myTour.setNightCount(updateTour.getNightCount());
+                myTour.setDayCount(updateTour.getDayCount());
+                myTour.setStartDate(null);
+                myTour.setEndDate(null);
+            }
+        }
+
+        // 3️⃣ Regions 업데이트
+        if (updateTour.getRegions() != null && !updateTour.getRegions().isEmpty()) {
+            // 기존 regions 제거
+            myTour.getRegions().clear();
+
+            for (MyTourCreatedRequest.RegionDTO regionDTO : updateTour.getRegions()) {
+                Region region = new Region();
+                region.setAreaCode(regionDTO.getAreaCode());
+                region.setAreaName(regionDTO.getAreaName());
+                region.setTour(myTour); // 🔑 FK 설정
+
+                if (regionDTO.getSigungu() != null) {
+                    for (MyTourCreatedRequest.RegionDTO.SigunguDTO sggDTO : regionDTO.getSigungu()) {
+                        Sigungu sigungu = new Sigungu();
+                        sigungu.setCode(sggDTO.getKey());
+                        sigungu.setName(sggDTO.getName());
+                        sigungu.setRegion(region); // 🔑 FK 설정
+                        region.getSigunguList().add(sigungu);
+                    }
+                }
+
+                myTour.getRegions().add(region);
+            }
+        }
+
+        // 4️⃣ @Transactional 덕분에 변경 사항은 자동 저장
+        return new MyTourDetailResponse(myTour);
     }
+
 
     //여행 스케줄 삭제
     @Transactional
