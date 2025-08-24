@@ -33,8 +33,11 @@ public class AccompanyDetailResponse {
 
     private Set<String> category;
     private Set<String> tag;
-    private Set<User> member;
-    private Set<User> applyMember;
+    
+    // ✅ User 엔티티 대신 UserDTO 또는 ID만 저장
+    private Set<UserSimpleDTO> member;        // 또는 Set<Long> memberIds
+    private Set<UserSimpleDTO> applyMember;   // 또는 Set<Long> applyMemberIds
+    
     private long currentParticipants;
     private long maxRecruit;
     private int likeCount;
@@ -45,12 +48,12 @@ public class AccompanyDetailResponse {
     private String userApplicationStatus;
     private String accompanyStatus;
 
-    // 🔥 기존 생성자 (userId 없이) - 기존 코드 호환성 유지
+    // 기존 생성자 (userId 없이) - 기존 코드 호환성 유지
     public AccompanyDetailResponse(Accompany accompany) {
-        this(accompany, null); // userId를 null로 전달
+        this(accompany, null);
     }
 
-    // 🔥 새로운 생성자 (userId 포함)
+    // 새로운 생성자 (userId 포함)
     public AccompanyDetailResponse(Accompany accompany, Long requestingUserId) {
         try {
             this.id = accompany.getId();
@@ -80,8 +83,20 @@ public class AccompanyDetailResponse {
             this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new HashSet<>();
             this.category = accompany.getCategory() != null ? accompany.getCategory() : new HashSet<>();
             this.tag = accompany.getTag() != null ? accompany.getTag() : new HashSet<>();
-            this.member = accompany.getParticipants() != null ? accompany.getParticipants() : new HashSet<>();
-            this.applyMember = accompany.getApplicants() != null ? accompany.getApplicants() : new HashSet<>();
+            
+            // ✅ User 엔티티를 UserSimpleDTO로 변환
+            this.member = accompany.getParticipants() != null 
+                ? accompany.getParticipants().stream()
+                    .map(UserSimpleDTO::new)
+                    .collect(Collectors.toSet())
+                : new HashSet<>();
+                
+            this.applyMember = accompany.getApplicants() != null 
+                ? accompany.getApplicants().stream()
+                    .map(UserSimpleDTO::new)
+                    .collect(Collectors.toSet())
+                : new HashSet<>();
+            
             this.currentParticipants = this.member.size();
             this.maxRecruit = accompany.getMaxRecruit();
             this.likeCount = accompany.getLikeCount();
@@ -93,18 +108,31 @@ public class AccompanyDetailResponse {
                     ? accompany.getStatus().name()
                     : "RECRUITING";
 
-            // 🔥 사용자 신청 상태 계산
             this.userApplicationStatus = null;
 
         } catch (Exception e) {
             System.err.println("❌ AccompanyDetailResponse 생성 중 오류: " + e.getMessage());
             throw e;
         }
-
+    }
+    
+    // setter 메서드 (기존 호환성 유지)
+    public void setUserApplicationStatus(String userApplicationStatus) {
+        this.userApplicationStatus = userApplicationStatus;
+    }
+    
+    // ✅ 내부 클래스로 간단한 User DTO 정의
+    @Getter
+    @Setter
+    public static class UserSimpleDTO {
+        private Long userId;
+        private String nickname;
+        private String profileImage;
+        
+        public UserSimpleDTO(User user) {
+            this.userId = user.getUserId();
+            this.nickname = user.getNickname();
+            this.profileImage = user.getProfileImage();
         }
-        // setter 메서드 (기존 호환성 유지)
-        public void setUserApplicationStatus (String userApplicationStatus){
-            this.userApplicationStatus = userApplicationStatus;
     }
 }
-

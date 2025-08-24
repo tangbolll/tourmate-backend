@@ -12,7 +12,7 @@ import Tourmate.accompany.dto.UserResponse;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import com.fasterxml.jackson.annotation.JsonIgnore; // 👈 import 추가
+import com.fasterxml.jackson.annotation.JsonIgnore; 
 
 
 @Entity
@@ -77,22 +77,27 @@ public class Accompany {
 
     //participants
     @ManyToMany(mappedBy = "accompanyList")
+    @JsonIgnore
     private Set<User> participants = new HashSet<>();
 
     //applicant
     @ManyToMany(mappedBy = "applyList")
+    @JsonIgnore
     private Set<User> applicants = new HashSet<>();
 
     // ChatRoom for this Accompany
     @OneToOne(mappedBy = "accompany", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore
     private ChatRoom chatRoom;
 
     // 조ㅎ아요
     @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private List<AccompanyLike> likes = new ArrayList<>();
 
     // 코멘트
     @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private List<Comment> comments = new ArrayList<>();
 
     // // 신청 상태 연관관계
