@@ -4,6 +4,7 @@ import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.dto.ScheduleDetailResponse;
+import Tourmate.accompany.dto.TravelScheduleDTO;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.DistanceCacheRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
@@ -46,7 +47,7 @@ public class TravelScheduleService {
         travelSchedule.setTimeSlot(newSchedule.getTimeSlot());
         travelSchedule.setTitle(newSchedule.getTitle());
         travelSchedule.setTag(newSchedule.getTag());
-        travelSchedule.setLocationTitle(newSchedule.getLocationTitle());
+        travelSchedule.setAttributeTitle(newSchedule.getAttributeTitle());
         travelSchedule.setLocation(newSchedule.getLocation());
         travelSchedule.setLatitude(newSchedule.getLatitude());
         travelSchedule.setLongitude(newSchedule.getLongitude());
@@ -102,7 +103,7 @@ public class TravelScheduleService {
         travelSchedule.setTimeSlot(updateSchedule.getTimeSlot());
         travelSchedule.setTitle(updateSchedule.getTitle());
         travelSchedule.setTag(updateSchedule.getTag());
-        travelSchedule.setLocationTitle(updateSchedule.getLocationTitle());
+        travelSchedule.setAttributeTitle(updateSchedule.getAttributeTitle());
         travelSchedule.setLocation(updateSchedule.getLocation());
         travelSchedule.setLatitude(updateSchedule.getLatitude());
         travelSchedule.setLongitude(updateSchedule.getLongitude());
@@ -138,6 +139,16 @@ public class TravelScheduleService {
         TravelSchedule target=travelScheduleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("스케쥴이 존재하지 않습니다."));
         travelScheduleRepository.delete(target);
+    }
+
+    //여행별 전체 스케줄 조회
+    public List<TravelScheduleDTO> getAllSchedules(Long travelId) {
+        List<TravelSchedule> schedules = travelScheduleRepository.findByTravelId(travelId);
+
+        // 엔티티 리스트를 DTO 리스트로 변환하여 반환
+        return schedules.stream()
+                .map(TravelScheduleDTO::new)
+                .collect(Collectors.toList());
     }
 
     //스케줄 날짜로 조회

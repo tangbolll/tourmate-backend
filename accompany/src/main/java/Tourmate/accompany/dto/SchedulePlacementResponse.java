@@ -15,7 +15,7 @@ public class SchedulePlacementResponse {
     private String timeSlot;
     private String title;
     private String tag;
-    private String locationTitle;  // 장소 이름
+    private String attributeTitle;  // 일정 이름
     private String location;       // 장소 주소
 
     @Setter(AccessLevel.NONE) // tip은 setter 없음
@@ -26,7 +26,7 @@ public class SchedulePlacementResponse {
         this.timeSlot = schedule.getTimeSlot();
         this.title = schedule.getTitle();
         this.tag = schedule.getTag();
-        this.locationTitle = schedule.getLocationTitle();
+        this.attributeTitle = schedule.getAttributeTitle();
         this.location = schedule.getLocation();
         // tip은 AI 생성 시 따로 set
     }

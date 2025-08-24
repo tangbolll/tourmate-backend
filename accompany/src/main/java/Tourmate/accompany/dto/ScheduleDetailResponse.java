@@ -14,7 +14,7 @@ public class ScheduleDetailResponse {
     private String timeSlot;
     private String title;
     private String tag;
-    private String locationTitle;
+    private String attributeTitle;
     private String location;
     private double latitude;
     private double longitude;
@@ -27,7 +27,7 @@ public class ScheduleDetailResponse {
         this.timeSlot = schedule.getTimeSlot();
         this.title = schedule.getTitle();
         this.tag = schedule.getTag();
-        this.locationTitle = schedule.getLocationTitle();
+        this.attributeTitle = schedule.getAttributeTitle();
         this.location = schedule.getLocation();
         this.latitude = schedule.getLatitude();
         this.longitude = schedule.getLongitude();

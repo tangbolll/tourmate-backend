@@ -16,7 +16,7 @@ public class ScheduleCreateRequest {
     private String tag;
 
     //관광지 정보 (API)
-    private String locationTitle;
+    private String attributeTitle;
     private String location;
     private double latitude;
     private double longitude;

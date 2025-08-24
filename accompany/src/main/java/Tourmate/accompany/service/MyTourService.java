@@ -252,8 +252,15 @@ public class MyTourService {
 
     //여행 스케줄 조회
     @Transactional(readOnly = true)
-    public Optional<MyTour> getTourById(Long id){
-        return myTourRepository.findById(id);
+    public MyTourDetailResponse getTourById(Long id) { // 1. 반환 타입을 DTO로 변경
+
+        // 2. Repository를 통해 ID로 MyTour 엔티티를 찾습니다.
+        MyTour myTour = myTourRepository.findById(id)
+                // 3. 만약 해당 ID의 Tour가 없으면 예외를 발생시킵니다.
+                .orElseThrow(() -> new IllegalArgumentException("해당 여행을 찾을 수 없습니다. id=" + id));
+
+        // 4. 찾은 MyTour 엔티티를 MyTourDetailResponse DTO로 변환하여 반환합니다.
+        return new MyTourDetailResponse(myTour);
     }
 
     //여행 스케줄 수정
