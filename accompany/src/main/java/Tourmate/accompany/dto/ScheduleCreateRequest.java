@@ -22,6 +22,7 @@ public class ScheduleCreateRequest {
     private double longitude;
 
     private String memo;
+    private String tip;
 
     private Long travelId;
 }

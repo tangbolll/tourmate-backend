@@ -33,6 +33,9 @@ public class TravelSchedule {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "travel_id")
     private MyTour travel;
+    private String tip;
+
+    private int stayDuration;
 
 }
 

@@ -12,20 +12,21 @@ public class PostcardResponse {
     private Long postcardId;
     private PostcardFolder folder;
 
-    // 아래 3개 변수는 공유엽서(isFavorite == True)일 때만
+    // 공유엽서일 경우만
     private String title;
     private LocalDate startDate;
     private LocalDate endDate;
 
     private String content;
     private String imageUrl;
-    private Long postcardType;
+    private String typeImageUrl; // <- 타입 이미지 경로
     private Long userId;
     private String author;
     private LocalDateTime createdAt;
     private boolean isFavorite;
 
     public PostcardResponse(Postcard postcard) {
+        // 기존 필드 매핑
         this.postcardId = postcard.getId();
         this.folder = postcard.getFolder();
         this.title = postcard.getTitle();
@@ -33,10 +34,16 @@ public class PostcardResponse {
         this.endDate = postcard.getEndDate();
         this.content = postcard.getContent();
         this.imageUrl = postcard.getImageUrl();
-        this.postcardType = postcard.getPostcardType();
         this.userId = postcard.getUser().getUserId();
-        this.author = postcard.getUser().getNickname(); // Assuming User has a getNickname() method
+        this.author = postcard.getUser().getNickname();
         this.createdAt = postcard.getCreatedAt();
         this.isFavorite = postcard.isFavorite();
+
+        // 내부에서 타입 이미지 URL 할당
+        if (postcard.getPostcardType() != null) {
+            this.typeImageUrl = PostcardImageType.fromCode(postcard.getPostcardType()).getImageUrl();
+        } else {
+            this.typeImageUrl = PostcardImageType.TYPE1.getImageUrl();
+        }
     }
 }

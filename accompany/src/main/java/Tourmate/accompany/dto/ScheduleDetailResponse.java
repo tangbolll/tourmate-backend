@@ -19,6 +19,7 @@ public class ScheduleDetailResponse {
     private double latitude;
     private double longitude;
     private String memo;
+    private String tip;
 
     public ScheduleDetailResponse(TravelSchedule schedule) {
         this.id = schedule.getId();
@@ -31,5 +32,6 @@ public class ScheduleDetailResponse {
         this.latitude = schedule.getLatitude();
         this.longitude = schedule.getLongitude();
         this.memo = schedule.getMemo();
+        this.tip = schedule.getTip();
     }
 }

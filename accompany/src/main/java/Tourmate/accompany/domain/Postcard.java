@@ -1,5 +1,6 @@
 package Tourmate.accompany.domain;
 
+import Tourmate.accompany.dto.PostcardImageType;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -27,6 +28,8 @@ public class Postcard {
     @JoinColumn(name = "folder_id")
     private PostcardFolder folder;
 
+    private Long postcardType;
+
     // 아래 3개 변수는 공유엽서(isFavorite == True)일 때만 필요
     private String title;
     private LocalDate startDate;
@@ -34,7 +37,6 @@ public class Postcard {
 
     private String content;
     private String imageUrl;
-    private Long postcardType;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -49,13 +51,19 @@ public class Postcard {
         postcard.folder = folder;
         postcard.content = content;
         postcard.imageUrl = imageUrl;
-        postcard.postcardType = postcardType;
         postcard.createdAt = LocalDateTime.now();
         postcard.updatedAt = LocalDateTime.now();
         postcard.scrapCount = 0; // 초기값 설정
-        postcard.likeCount = 0; // 초기값 설정
+        postcard.likeCount = 0;  // 초기값 설정
+        postcard.postcardType = postcardType; // ★ 추가
+
         return postcard;
     }
+    //엽서 뒷면 타입 반환
+    public String getTypeImageUrl() {
+        return PostcardImageType.fromCode(this.postcardType).getImageUrl();
+    }
+
 
     // 즐겨찾기
     public void toggleFavorite() {
