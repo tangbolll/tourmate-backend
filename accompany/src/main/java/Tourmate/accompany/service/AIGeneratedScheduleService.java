@@ -303,7 +303,7 @@ public class AIGeneratedScheduleService {
             Long travelId, List<SelectedAttraction> selectedList, List<LocalDate> dates, TravelStyle style) {
 
         // 1. 기존 일정 조회
-        List<ExistingScheduleDto> existingSchedules = getSchedulesForTravel(travelId);
+        //List<ExistingScheduleDto> existingSchedules = getSchedulesForTravel(travelId);
 
         // 2. 프롬프트 생성 및 AI 호출: (기본정보 + 사용자 선택지 기반 추천 결과 반환)
         AIGeneratedScheduleRequest aiRequest = new AIGeneratedScheduleRequest();
