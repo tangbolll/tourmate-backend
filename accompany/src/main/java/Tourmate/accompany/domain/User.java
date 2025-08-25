@@ -21,6 +21,9 @@ public class User {
     private Long userId;
 
     @Column(unique = true)
+    private Long kakaoId;
+
+    @Column(unique = true)
     private String email;
 
     @Column(unique = true)
@@ -29,8 +32,7 @@ public class User {
     @Column(unique = true)
     private String phoneNumber;
 
-    @Column(unique = true)
-    private String username;
+    
 
     @ElementCollection
     @Size(max = 4)
@@ -94,12 +96,43 @@ public class User {
     )
     private List<MyTour> myTourParticipant = new ArrayList<>();
 
-    @ManyToMany(mappedBy = "users", fetch = FetchType.EAGER) // ChatRoom의 'users' 필드를 매핑
-    @JsonIgnore
-    private Set<ChatRoom> chatRooms = new HashSet<>();
+// chat
+//     @ManyToMany(mappedBy = "users", fetch = FetchType.EAGER) // ChatRoom의 'users' 필드를 매핑
+//     @JsonIgnore
+//     private Set<ChatRoom> chatRooms = new HashSet<>();
 
-    public void addChatRoom(ChatRoom chatRoom) {
-        this.chatRooms.add(chatRoom);
-        chatRoom.getUsers().add(this);
+//     public void addChatRoom(ChatRoom chatRoom) {
+//         this.chatRooms.add(chatRoom);
+//         chatRoom.getUsers().add(this);
+
+    public User() {
+        // 기본 생성자
+    }
+
+    public User(Long kakaoId, String nickname, String email, String profileImage) {
+        this.kakaoId = kakaoId;
+        this.nickname = nickname;
+        this.email = email;
+        this.profileImage = profileImage;
+        this.registrationDate = LocalDateTime.now();
+    }
+
+    // General registration constructor
+    public User(String password, String email, String nickname, String phoneNumber,
+                String firstname, String lastname, String gender, Long age, String profileImage,
+                List<String> tags, List<String> preference) {
+        this.password = password;
+        this.email = email;
+        this.nickname = nickname;
+        this.phoneNumber = phoneNumber;
+        this.firstname = firstname;
+        this.lastname = lastname;
+        this.gender = gender;
+        this.age = age;
+        this.profileImage = profileImage;
+        this.tags = tags;
+        this.preference = preference;
+        this.registrationDate = LocalDateTime.now();
+
     }
 }

@@ -31,4 +31,9 @@ public class UserController {
         return userService.saveUser(user);
     }
 
+    @GetMapping("/check-nickname")
+    public boolean checkNickname(@RequestParam String nickname) {
+        return userService.isNicknameTaken(nickname);
+    }
+
 }

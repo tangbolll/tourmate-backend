@@ -1,5 +1,6 @@
 package Tourmate.accompany.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.HttpEntity;
@@ -17,7 +18,8 @@ import java.util.List;
 public class KakaoMapService {
 
     private final RestTemplate restTemplate;
-    private String kakaoRestApiKey = "REDACTED_KAKAO_CLIENT_ID";
+    @Value("${kakao.client.id}")
+    private String kakaoRestApiKey;
 
     public KakaoMapService(RestTemplate restTemplate) {
         this.restTemplate = restTemplate;
