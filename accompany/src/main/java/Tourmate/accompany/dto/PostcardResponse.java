@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Data
 public class PostcardResponse {
     private Long postcardId;
-    private PostcardFolder folder;
+    private Long folderId;
 
     // 공유엽서일 경우만
     private String title;
@@ -28,7 +28,9 @@ public class PostcardResponse {
     public PostcardResponse(Postcard postcard) {
         // 기존 필드 매핑
         this.postcardId = postcard.getId();
-        this.folder = postcard.getFolder();
+        if (postcard.getFolder() != null) {
+            this.folderId = postcard.getFolder().getId();
+        }
         this.title = postcard.getTitle();
         this.startDate = postcard.getStartDate();
         this.endDate = postcard.getEndDate();
