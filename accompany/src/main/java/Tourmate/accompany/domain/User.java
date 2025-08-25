@@ -97,13 +97,14 @@ public class User {
     private List<MyTour> myTourParticipant = new ArrayList<>();
 
 // chat
-//     @ManyToMany(mappedBy = "users", fetch = FetchType.EAGER) // ChatRoom의 'users' 필드를 매핑
-//     @JsonIgnore
-//     private Set<ChatRoom> chatRooms = new HashSet<>();
+    @ManyToMany(mappedBy = "users", fetch = FetchType.EAGER) // ChatRoom의 'users' 필드를 매핑
+    @JsonIgnore
+    private Set<ChatRoom> chatRooms = new HashSet<>();
 
-//     public void addChatRoom(ChatRoom chatRoom) {
-//         this.chatRooms.add(chatRoom);
-//         chatRoom.getUsers().add(this);
+    public void addChatRoom(ChatRoom chatRoom) {
+        this.chatRooms.add(chatRoom);
+        chatRoom.getUsers().add(this);
+    }
 
     public User() {
         // 기본 생성자
