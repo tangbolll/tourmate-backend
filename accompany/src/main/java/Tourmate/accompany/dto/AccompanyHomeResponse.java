@@ -8,10 +8,10 @@ import java.util.stream.Collectors;
 
 @Getter
 public class AccompanyHomeResponse {
-    private List<AccompanyDetailResponse> myAccompany; // Accompany → AccompanyDetailResponse
-    private List<AccompanyDetailResponse> feed;        // Accompany → AccompanyDetailResponse
+    private List<AccompanyApplicationStatusDto> myAccompany; // Accompany → AccompanyDetailResponse
+    private List<AccompanyFeedDto> feed;        // Accompany → AccompanyDetailResponse
 
-    public AccompanyHomeResponse(List<AccompanyDetailResponse> myAccompany, List<AccompanyDetailResponse> feed) {
+    public AccompanyHomeResponse(List<AccompanyApplicationStatusDto> myAccompany, List<AccompanyFeedDto> feed) {
         this.myAccompany = myAccompany;
         this.feed = feed;
     }

@@ -5,6 +5,7 @@ import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourScheduleRequest;
 import Tourmate.accompany.dto.ScheduleCreateRequest;
+import Tourmate.accompany.dto.TravelScheduleDTO;
 import Tourmate.accompany.service.MyTourService;
 import Tourmate.accompany.service.TravelScheduleService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,12 @@ public class TravelScheduleController {
 
     @Autowired
     private TravelScheduleService travelScheduleService;
+
+    //각 여행 별 여행스케줄 불러오기
+    @GetMapping("/travel/{travelId}")
+    public List<TravelScheduleDTO> getAllSchedulesByTravel(@PathVariable Long travelId) {
+        return travelScheduleService.getAllSchedules(travelId);
+    }
 
     //여행스케줄 생성
     @PostMapping("/create")

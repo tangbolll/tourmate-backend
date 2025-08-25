@@ -67,14 +67,14 @@ public class MyTourController {
 
     //여행일정 상세
     @GetMapping("/{id}")
-    public Optional<MyTour> getMyTourDetail(@PathVariable Long id){
+    public MyTourDetailResponse getMyTourDetail(@PathVariable Long id){
         System.out.println("상세 여행 요청 (쿼리): " + id);
         return myTourService.getTourById(id);
     }
 
     //여행일정 수정
     @PutMapping("/{id}")
-    public MyTour updateMyTour(@PathVariable Long id, @RequestBody MyTourCreatedRequest request) {
+    public MyTourDetailResponse updateMyTour(@PathVariable Long id, @RequestBody MyTourCreatedRequest request) {
         return myTourService.updateTour(id, request);
     }
 

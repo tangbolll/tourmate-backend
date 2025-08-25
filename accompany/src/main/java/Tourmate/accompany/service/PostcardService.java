@@ -4,13 +4,7 @@ import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.domain.PostcardFolder;
 import Tourmate.accompany.domain.User;
-import Tourmate.accompany.dto.PostcardCreateRequest;
-import Tourmate.accompany.dto.PostcardFolderCreateRequest;
-import Tourmate.accompany.dto.PostcardFolderResponse;
-import Tourmate.accompany.dto.PostcardFolderUpdateRequest;
-import Tourmate.accompany.dto.PostcardResponse;
-import Tourmate.accompany.dto.PostcardSimpleResponse;
-import Tourmate.accompany.dto.PostcardUpdateRequest;
+import Tourmate.accompany.dto.*;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.PostcardFolderRepository;
 import Tourmate.accompany.repository.PostcardRepository;
@@ -50,12 +44,19 @@ public class PostcardService {
         PostcardFolder folder = postcardFolderRepository.findById(folderId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 폴더가 없습니다."));
 
-        Postcard postcard = Postcard.createPostcard(user, folder, request.getContent(), request.getImageUrl(), request.getPostcardType());
-        postcardRepository.save(postcard);
+        Postcard postcard = Postcard.createPostcard(
+                user,
+                folder,
+                request.getContent(),
+                request.getImageUrl(),
+                request.getPostcardType()
+        );
 
+        postcardRepository.save(postcard);
 
         return new PostcardResponse(postcard);
     }
+
 
     public Page<PostcardSimpleResponse> getPostcardFeed(Pageable pageable) {
         Page<Postcard> postcards = postcardRepository.findAllByOrderByCreatedAtDesc(pageable);
@@ -71,7 +72,17 @@ public class PostcardService {
         PostcardFolder newFolder = PostcardFolder.createPostcardFolder(user, folderRequest.getTitle(), folderRequest.getStartDate(), folderRequest.getEndDate());
         postcardFolderRepository.save(newFolder);
 
-        Postcard postcard = Postcard.createPostcard(user, newFolder, postcardRequest.getContent(), postcardRequest.getImageUrl(), postcardRequest.getPostcardType());
+        // postcardType을 Enum으로 매핑
+        Long postcardType = postcardRequest.getPostcardType() != null ? postcardRequest.getPostcardType() : 1L; // 기본값 1L 지정
+        PostcardImageType imageType = PostcardImageType.fromCode(postcardType);
+
+        Postcard postcard = Postcard.createPostcard(
+                user,
+                newFolder,
+                postcardRequest.getContent(),
+                postcardRequest.getImageUrl(),
+                postcardType
+        );
         postcardRepository.save(postcard);
 
         return new PostcardResponse(postcard);
