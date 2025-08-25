@@ -314,8 +314,8 @@ public class AIGeneratedScheduleService {
         List<AIGeneratedScheduleResponse> aiResponseList = createAIResponse(aiRequest);
 
         // 4. 일정 배치 로직 적용 (e.g. 날짜별, 거리순, 사용자 스타일 반영 등)
-        Map<LocalDate, List<AIGeneratedScheduleResponse>> aiSchedules =
-                new SchedulePlanner().generateFinalSchedule(dates, existingSchedules, aiResponseList, style);
+        //Map<LocalDate, List<AIGeneratedScheduleResponse>> aiSchedules =
+        //        new SchedulePlanner().generateFinalSchedule(dates, existingSchedules, aiResponseList, style);
 
         // 5. 반환 또는 DB 반영
         return aiResponseList;
