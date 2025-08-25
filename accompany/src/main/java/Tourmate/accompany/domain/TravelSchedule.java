@@ -35,5 +35,7 @@ public class TravelSchedule {
     private MyTour travel;
     private String tip;
 
+    private int stayDuration;
+
 }
 

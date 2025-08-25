@@ -1,5 +1,7 @@
 package Tourmate.accompany.service;
 
+import Tourmate.accompany.domain.MyTour;
+import Tourmate.accompany.domain.TravelSchedule;
 import Tourmate.accompany.dto.*;
 import Tourmate.accompany.repository.DistanceCacheRepository;
 import Tourmate.accompany.repository.MyTourRepository;
@@ -27,12 +29,14 @@ public class AIGeneratedScheduleService {
     private final TravelScheduleRepository travelScheduleRepository;
     private final OpenAiService openAiService;
     private final ObjectMapper objectMapper; // ObjectMapper 재사용
+    private final MyTourRepository myTourRepository;
 
 
-    public AIGeneratedScheduleService(TravelScheduleRepository travelScheduleRepository, OpenAiService openAiService) {
+    public AIGeneratedScheduleService(TravelScheduleRepository travelScheduleRepository, OpenAiService openAiService, MyTourRepository myTourRepository) {
         this.travelScheduleRepository = travelScheduleRepository;
         this.openAiService = openAiService;
         this.objectMapper = new ObjectMapper(); // 서비스 생성 시 1회만 생성
+        this.myTourRepository = myTourRepository;
     }
 
     // AI 답변 받기 + 관광지 기본 정보 합치기
@@ -241,15 +245,81 @@ public class AIGeneratedScheduleService {
     }
 
 
-    // AI 일정 조회
-    //public AIGeneratedScheduleResponse getAIGeneratedSchedules(){
+    // 여행 일정 전체(기존 + AI 추천) 가져오기
+    public List<ExistingScheduleDto> getCombinedSchedules(Long travelId, AIGeneratedScheduleRequest aiRequest) {
+        // 1. DB에 저장된 기존 일정 조회
+        List<ExistingScheduleDto> existingSchedules = travelScheduleRepository.findAllByTravelId(travelId);
 
-    //}
+        // 2. AI 응답 생성 (임시로 DB 저장하지 않고)
+        List<AIGeneratedScheduleResponse> aiSchedules = createAIResponse(aiRequest);
 
+        // 3. AI 결과를 ExistingScheduleDto로 변환 (필요시 매핑 코드 작성)
+        List<ExistingScheduleDto> convertedAiSchedules = aiSchedules.stream()
+                .map(this::convertToExistingScheduleDto) // 변환 메서드 필요
+                .collect(Collectors.toList());
 
-    // 일정 저장
+        // 4. 기존 일정 + AI 일정 합치기
+        List<ExistingScheduleDto> combined = new ArrayList<>();
+        combined.addAll(existingSchedules);
+        combined.addAll(convertedAiSchedules);
+
+        return combined;
+    }
+    
+    
+    
+    
+    
+    /// ///////여기서부터내일고쳐
+
+    // AIGeneratedScheduleResponse -> ExistingScheduleDto 변환 예시
+    private ExistingScheduleDto convertToExistingScheduleDto(AIGeneratedScheduleResponse aiSchedule) {
+        ExistingScheduleDto dto = new ExistingScheduleDto();
+        // 필드 매핑
+        dto.setTitle(aiSchedule.getScheduleTitle());
+        dto.setLatitude(aiSchedule.getLatitude());
+        dto.setLongitude(aiSchedule.getLongitude());
+        dto.setLocation(aiSchedule.getLocation());
+        // 기타 필드 초기화 or 기본값
+        return dto;
+    }
+
+    // 일정 저장: DB에 일정 정보 기록 (생성 혹은 수정)
+    public void saveAISchedules(Long travelId, List<AIGeneratedScheduleResponse> aiSchedules, LocalDate date, String timeSlot) {
+        MyTour tour = myTourRepository.findById(travelId)
+                .orElseThrow(() -> new IllegalArgumentException("Invalid tour id"));
+
+        for (AIGeneratedScheduleResponse dto : aiSchedules) {
+            TravelSchedule entity = dto.toEntity(tour);
+            entity.setDate(date);
+            entity.setTimeSlot(timeSlot); // AI 생성 일정에서 타임슬롯 정보 직접 받아오거나, 계산해서 셋팅
+            // 필요시 tag, memo 등도 추가
+            travelScheduleRepository.save(entity);
+        }
+    }
 
     // 선택지 처리
+    public List<AIGeneratedScheduleResponse> processSelectedAttractionsAndGenerateSchedules(
+            Long travelId, List<SelectedAttraction> selectedList, List<LocalDate> dates, TravelStyle style) {
+
+        // 1. 기존 일정 조회
+        List<ExistingScheduleDto> existingSchedules = getSchedulesForTravel(travelId);
+
+        // 2. 프롬프트 생성 및 AI 호출: (기본정보 + 사용자 선택지 기반 추천 결과 반환)
+        AIGeneratedScheduleRequest aiRequest = new AIGeneratedScheduleRequest();
+        aiRequest.setAttractionList(selectedList);
+        String prompt = buildPrompt(aiRequest);
+
+        // 3. AI 응답
+        List<AIGeneratedScheduleResponse> aiResponseList = createAIResponse(aiRequest);
+
+        // 4. 일정 배치 로직 적용 (e.g. 날짜별, 거리순, 사용자 스타일 반영 등)
+        Map<LocalDate, List<AIGeneratedScheduleResponse>> aiSchedules =
+                new SchedulePlanner().generateFinalSchedule(dates, existingSchedules, aiResponseList, style);
+
+        // 5. 반환 또는 DB 반영
+        return aiResponseList;
+    }
 
 }
 
