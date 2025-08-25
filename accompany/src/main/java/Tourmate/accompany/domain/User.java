@@ -1,17 +1,17 @@
 package Tourmate.accompany.domain;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-
-import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 @Setter
 @Getter
@@ -21,18 +21,12 @@ public class User {
     private Long userId;
 
     @Column(unique = true)
-    private Long kakaoId;
-
-    @Column(unique = true)
     private String email;
 
     @Column(unique = true)
     private String nickname;
 
-    @Column(unique = true)
     private String phoneNumber;
-
-    
 
     @ElementCollection
     @Size(max = 4)
@@ -42,6 +36,7 @@ public class User {
     private String firstname;
     private String lastname;
     private String gender;
+    private LocalDate dob; // Added dob field
     private LocalDateTime registrationDate;
     private Long age;
     private String profileImage;
@@ -107,17 +102,9 @@ public class User {
         // 기본 생성자
     }
 
-    public User(Long kakaoId, String nickname, String email, String profileImage) {
-        this.kakaoId = kakaoId;
-        this.nickname = nickname;
-        this.email = email;
-        this.profileImage = profileImage;
-        this.registrationDate = LocalDateTime.now();
-    }
-
     // General registration constructor
     public User(String password, String email, String nickname, String phoneNumber,
-                String firstname, String lastname, String gender, Long age, String profileImage,
+                String firstname, String lastname, String gender, LocalDate dob, Long age, String profileImage,
                 List<String> tags, List<String> preference) {
         this.password = password;
         this.email = email;
@@ -126,6 +113,7 @@ public class User {
         this.firstname = firstname;
         this.lastname = lastname;
         this.gender = gender;
+        this.dob = dob; // Assigned dob
         this.age = age;
         this.profileImage = profileImage;
         this.tags = tags;

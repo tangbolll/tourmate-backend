@@ -34,7 +34,7 @@ public class AuthService {
             throw new IllegalArgumentException("Email already in use.");
         }
         
-        if (userRepository.findByNickname(request.getNickname()) != null) { // Assuming findByNickname returns User
+        if (userRepository.findByNickname(request.getNickname()).isPresent()) {
             throw new IllegalArgumentException("Nickname already in use.");
         }
 
@@ -47,6 +47,7 @@ public class AuthService {
                 request.getFirstname(),
                 request.getLastname(),
                 request.getGender(),
+                request.getDob(), // Added dob
                 request.getAge(),
                 request.getProfileImage(),
                 request.getTags(),

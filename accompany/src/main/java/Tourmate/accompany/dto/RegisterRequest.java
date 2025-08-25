@@ -3,6 +3,7 @@ package Tourmate.accompany.dto;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate; // Added import
 import java.util.List;
 import jakarta.validation.constraints.NotBlank;
 
@@ -18,6 +19,7 @@ public class RegisterRequest {
     private String firstname;
     private String lastname;
     private String gender;
+    private LocalDate dob; // Added dob field
     private Long age;
     private String profileImage;
     private List<String> tags;
