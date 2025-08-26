@@ -4,6 +4,7 @@ import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.UserProfileUpdateRequest; // Import UserProfileUpdateRequest
 import Tourmate.accompany.service.UserService;
 import org.springframework.http.ResponseEntity; // Import ResponseEntity
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -42,6 +43,16 @@ public class UserController {
     @GetMapping("/check-nickname")
     public boolean checkNickname(@RequestParam String nickname) {
         return userService.isNicknameTaken(nickname);
+    }
+
+    @PutMapping("/{userId}/profile-image")
+    public ResponseEntity<String> uploadProfileImage(@PathVariable Long userId, @RequestParam("image") MultipartFile image) {
+        try {
+            String imageUrl = userService.saveProfileImage(userId, image);
+            return ResponseEntity.ok(imageUrl);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Failed to upload image: " + e.getMessage());
+        }
     }
 
 }
