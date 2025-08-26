@@ -173,6 +173,20 @@ public class MyTourService {
         tour.setIsFavorite(!tour.getIsFavorite());
     }
 
+    //동반자 조회
+    @Transactional(readOnly = true)
+    public List<CompanionResponseDto> getParticipants(Long tourId, Long requestingUserId) {
+        // 1. ID로 여행(MyTour)을 찾습니다.
+        MyTour myTour = myTourRepository.findById(tourId)
+                .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다."));
+
+        // 2. 전체 참여자 목록에서 요청한 사용자(본인)를 포함하여 DTO로 변환하여 반환합니다.
+        return myTour.getParticipants().stream()
+                .map(CompanionResponseDto::new)
+                .collect(Collectors.toList());
+    }
+
+
     //동반자 추가
     @Transactional
     public void addParticipants(Long id, Long userId) {
@@ -195,7 +209,7 @@ public class MyTourService {
         myTour.getParticipants().remove(user);
     }
 
-    //여행 스케줄 생성
+    //여행 생성
     @Transactional
     public MyTourDetailResponse createTour(MyTourCreatedRequest newTour) {
         User owner = userRepository.findById(newTour.getOwnerId())
@@ -240,7 +254,13 @@ public class MyTourService {
             }
         }
 
+        // 여행에 소유자를 멤버로 추가
+        myTour.getParticipants().add(owner);
+
         MyTour saved = myTourRepository.save(myTour);
+
+        myTourRepository.flush();
+
         return new MyTourDetailResponse(saved);
     }
     //여행 스케줄 조회
@@ -375,11 +395,13 @@ public class MyTourService {
 
 
     //여행 스케줄 삭제
-    @Transactional
+        @Transactional
     public void deleteTour(Long id) {
         MyTour target = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("투어가 존재하지 않습니다."));
+        System.out.println("Attempting to delete tour with ID: " + id);
         myTourRepository.delete(target);
+        System.out.println("Successfully attempted to delete tour with ID: " + id);
     }
 
     // 간략 정보 조회 (User 찾는 로직 추가)

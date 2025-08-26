@@ -40,7 +40,12 @@ public class MyTour {
     @JsonIgnore
     private User owner;
 
-    @ManyToMany(mappedBy = "myTourParticipant")
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+            name = "mytour_participants",      // 중간에 생성될 조인 테이블 이름
+            joinColumns = @JoinColumn(name = "mytour_id"),     // MyTour를 참조하는 외래키
+            inverseJoinColumns = @JoinColumn(name = "user_id") // User를 참조하는 외래키
+    )
     private List<User> participants = new ArrayList<>();
 
     @Column(nullable = false)

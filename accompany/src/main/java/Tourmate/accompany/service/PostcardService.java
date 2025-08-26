@@ -14,6 +14,7 @@ import Tourmate.accompany.repository.PostcardLikeRepository;
 import Tourmate.accompany.domain.PostcardScrap;
 import Tourmate.accompany.domain.PostcardLike;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +39,6 @@ public class PostcardService {
     private final UserRepository userRepository;
     private final PostcardScrapRepository postcardScrapRepository;
     private final PostcardLikeRepository postcardLikeRepository;
-    private final PostcardService postcardService;
 
 
     // 엽서 생성(기존 폴더에 추가)

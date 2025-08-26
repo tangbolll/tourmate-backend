@@ -1,7 +1,9 @@
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.CompanionResponseDto;
 import Tourmate.accompany.service.UserService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,4 +38,9 @@ public class UserController {
         return userService.isNicknameTaken(nickname);
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<CompanionResponseDto>> searchUsers(@RequestParam String nickname) {
+        List<CompanionResponseDto> users = userService.searchUsersByNickname(nickname);
+        return ResponseEntity.ok(users);
+    }
 }

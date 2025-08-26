@@ -1,9 +1,6 @@
 package Tourmate.accompany.dto;
 
-import Tourmate.accompany.domain.MyTour;
-import Tourmate.accompany.domain.Region;
-import Tourmate.accompany.domain.Sigungu;
-import Tourmate.accompany.domain.TravelSchedule;
+import Tourmate.accompany.domain.*;
 import jakarta.persistence.Column;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -31,6 +28,8 @@ public class MyTourDetailResponse {
 
     private List<ScheduleDTO> schedules = new ArrayList<>();
     private List<RegionDTO> regions = new ArrayList<>(); // 계층 구조
+    private List<CompanionResponseDto> participants = new ArrayList<>();
+
 
     public MyTourDetailResponse(MyTour myTour) {
         this.id = myTour.getId();
@@ -75,6 +74,16 @@ public class MyTourDetailResponse {
                 regionDTO.setSigungu(sggList);
                 this.regions.add(regionDTO);
             }
+        }
+
+        if (myTour.getParticipants() != null) {
+            // 'myTour' 객체에서 owner의 ID를 가져옵니다.
+            Long ownerId = myTour.getOwner().getUserId();
+
+            this.participants = myTour.getParticipants().stream()
+                    // ParticipantDTO(또는 CompanionResponseDto) 생성자에 User 객체와 owner의 ID를 넘겨줍니다.
+                    .map(user -> new CompanionResponseDto(user, ownerId)) // 👈 빠져있던 ownerId를 채워줍니다.
+                    .collect(Collectors.toList());
         }
     }
     // ✅ ScheduleDTO
@@ -140,6 +149,23 @@ public class MyTourDetailResponse {
         public static class SigunguDTO {
             private Long key;
             private String name;
+        }
+    }
+
+    @Getter
+    @Setter
+    public static class ParticipantDTO {
+        private Long userId;
+        private String nickname;
+        private String profileImageUrl;
+        private boolean isOwner; // 방장 여부를 알려주는 필드
+
+        public ParticipantDTO(User user, Long ownerId) {
+            this.userId = user.getUserId();
+            this.nickname = user.getNickname();
+            this.profileImageUrl = user.getProfileImage();
+            // 이 사용자의 ID와 여행의 owner ID가 같으면 true
+            this.isOwner = user.getUserId().equals(ownerId);
         }
     }
 }

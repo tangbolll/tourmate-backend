@@ -3,6 +3,7 @@ package Tourmate.accompany.service;
 import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.ChatRoomResponse;
+import Tourmate.accompany.dto.CompanionResponseDto;
 import Tourmate.accompany.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,13 +23,24 @@ public class UserService {
     public User getUser(Long id) {
         return userRepository.findById(id).orElse(null);
     }
-    
+
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
     public User saveUser(User user) {
         return userRepository.save(user);
+    }
+
+    // 유저 닉네임 검색
+    public List<CompanionResponseDto> searchUsersByNickname(String nickname) {
+        if (nickname == null || nickname.trim().isEmpty()) {
+            return Collections.emptyList(); // 검색어가 없으면 빈 리스트 반환
+        }
+
+        return userRepository.findByNicknameContaining(nickname).stream()
+                .map(CompanionResponseDto::new)
+                .collect(Collectors.toList());
     }
 
     // ✅ DTO를 반환하는 메서드 (Controller에서 사용)

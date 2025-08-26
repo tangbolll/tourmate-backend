@@ -1,6 +1,7 @@
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.MyTour;
+import Tourmate.accompany.dto.CompanionResponseDto;
 import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourDetailResponse;
 import Tourmate.accompany.service.MyTourService;
@@ -83,6 +84,7 @@ public class MyTourController {
     public void deleteMyTour(@PathVariable Long id) {
         myTourService.deleteTour(id);
     }
+
 
     //동반자 추가
     @PostMapping("/{id}/companion")
