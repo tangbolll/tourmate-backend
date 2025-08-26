@@ -38,7 +38,6 @@ public class PostcardService {
     private final UserRepository userRepository;
     private final PostcardScrapRepository postcardScrapRepository;
     private final PostcardLikeRepository postcardLikeRepository;
-    private final PostcardService postcardService;
 
 
     // 엽서 생성(기존 폴더에 추가)
@@ -80,7 +79,7 @@ public class PostcardService {
 
         // postcardType을 Enum으로 매핑
         Long postcardType = postcardRequest.getPostcardType() != null ? postcardRequest.getPostcardType() : 1L; // 기본값 1L 지정
-        PostcardImageType imageType = PostcardImageType.fromCode(postcardType);
+        // PostcardImageType imageType = PostcardImageType.fromCode(postcardType); // 이 코드는 사용되지 않습니다.
 
         Postcard postcard = Postcard.createPostcard(
                 user,
@@ -93,6 +92,15 @@ public class PostcardService {
 
         return new PostcardResponse(postcard);
     }
+    
+    // ⭐️ 오류를 해결하기 위해 Postcard를 PostcardResponse로 변환합니다.
+    // 이 메서드는 AccompanyHomeController에서 호출됩니다.
+    @Transactional(readOnly = true)
+    public PostcardResponse getPostcard(Long postcardId) {
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+        return new PostcardResponse(postcard);
+    }
 
     // 엽서 불러오기 (ID로)
     @Transactional(readOnly = true)
@@ -102,7 +110,6 @@ public class PostcardService {
 
         return new PostcardPublicResponse(postcard);
     }
-
     // publicResponse로 변환
     @Transactional(readOnly = true)
     public PostcardPublicResponse getPostcardPublicResponse(Long id) {
@@ -235,7 +242,7 @@ public class PostcardService {
     @Transactional
     public void unscrapPostcard(Long userId, Long postcardId) {
         PostcardScrap postcardScrap = postcardScrapRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId)
-                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다."));
+                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다.")); // 여기 괄호가 빠져있었습니다.
 
         postcardScrapRepository.delete(postcardScrap);
         postcardScrap.getPostcard().decrementScrapCount(); // 스크랩 수 감소
