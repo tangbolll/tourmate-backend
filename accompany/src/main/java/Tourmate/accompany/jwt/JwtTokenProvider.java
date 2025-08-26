@@ -29,8 +29,8 @@ public class JwtTokenProvider {
 
     private Key secretKey;
 
-    // 토큰 유효시간 30분
-    private final long tokenValidTime = 30 * 60 * 1000L;
+    // 토큰 유효시간 24시간
+    private final long tokenValidTime = 24 * 60 * 60 * 1000L;
     private final UserDetailsService userDetailsService;
 
     @PostConstruct

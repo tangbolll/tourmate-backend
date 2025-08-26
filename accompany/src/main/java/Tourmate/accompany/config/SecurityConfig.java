@@ -40,14 +40,12 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/auth/register").permitAll() // Explicitly permit register
-                        .requestMatchers("/api/auth/**").permitAll() // Permit general auth endpoints
+                        .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/").permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // Allow OPTIONS requests for all paths
-                        // API 경로들을 인증 없이 접근 가능하도록 수정
-                        .requestMatchers("/login/oauth2/code/kakao", "/").permitAll()
-                        .requestMatchers("/api/**").permitAll()  // 모든 API 경로 허용
-                        .requestMatchers("/accompany/**").permitAll()  // accompany 경로 허용
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // 임시: 개발을 위해 인증 없이 문의 답변을 허용합니다.
+                        // 중요: 운영 환경에서는 .authenticated()로 변경하거나 역할로 제한하세요!
+                        .requestMatchers("/api/inquiries/answer").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class);
         return http.build();
