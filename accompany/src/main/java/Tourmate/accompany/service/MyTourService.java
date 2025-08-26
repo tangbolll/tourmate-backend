@@ -1,14 +1,9 @@
 package Tourmate.accompany.service;
 
-import Tourmate.accompany.domain.MyTour;
-import Tourmate.accompany.domain.Region;
-import Tourmate.accompany.domain.Sigungu;
-import Tourmate.accompany.domain.User;
-import Tourmate.accompany.dto.MyTourBriefResponse;
-import Tourmate.accompany.dto.MyTourCreatedRequest;
-import Tourmate.accompany.dto.MyTourDetailResponse;
-import Tourmate.accompany.dto.RegionDTO;
+import Tourmate.accompany.domain.*;
+import Tourmate.accompany.dto.*;
 import Tourmate.accompany.repository.MyTourRepository;
+import Tourmate.accompany.repository.TravelScheduleRepository;
 import Tourmate.accompany.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -23,10 +18,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,10 +27,12 @@ public class MyTourService {
 
     private final UserRepository userRepository;
     private final MyTourRepository myTourRepository;
+    private final TravelScheduleRepository travelScheduleRepository;
 
-    public MyTourService(MyTourRepository myTourRepository, UserRepository userRepository) {
+    public MyTourService(MyTourRepository myTourRepository, UserRepository userRepository, TravelScheduleRepository travelScheduleRepository) {
         this.myTourRepository = myTourRepository;
         this.userRepository = userRepository;
+        this.travelScheduleRepository = travelScheduleRepository;
     }
 
     // 👈 RestTemplate을 멤버 변수로 선언하여 매번 생성하지 않고 재사용합니다.
@@ -249,75 +243,135 @@ public class MyTourService {
         MyTour saved = myTourRepository.save(myTour);
         return new MyTourDetailResponse(saved);
     }
-
     //여행 스케줄 조회
     @Transactional(readOnly = true)
-    public MyTourDetailResponse getTourById(Long id) { // 1. 반환 타입을 DTO로 변경
-
-        // 2. Repository를 통해 ID로 MyTour 엔티티를 찾습니다.
+    public MyTourDetailResponse getTourDetail(Long id) {
         MyTour myTour = myTourRepository.findById(id)
-                // 3. 만약 해당 ID의 Tour가 없으면 예외를 발생시킵니다.
-                .orElseThrow(() -> new IllegalArgumentException("해당 여행을 찾을 수 없습니다. id=" + id));
+                .orElseThrow(() -> new IllegalArgumentException("해당 여행이 존재하지 않습니다. ID=" + id));
 
-        // 4. 찾은 MyTour 엔티티를 MyTourDetailResponse DTO로 변환하여 반환합니다.
         return new MyTourDetailResponse(myTour);
     }
+
 
     //여행 스케줄 수정
     @Transactional
-    public MyTourDetailResponse updateTour(Long id, MyTourCreatedRequest updateTour) {
+    public MyTourDetailResponse updateScheduleAndReturnTour(Long scheduleId, ScheduleCreateRequest request) {
+        TravelSchedule schedule = travelScheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 스케줄을 찾을 수 없습니다. id=" + scheduleId));
+
+        // 기존 schedule 객체 자체를 수정
+        schedule.update(request);
+
+        MyTour myTour = schedule.getTravel();
+        myTour.getSchedules().size(); // Lazy 초기화
+
+        return new MyTourDetailResponse(myTour); // 기존 컬렉션 그대로 DTO 변환
+    }
+
+    //여행 일정 수정
+    @Transactional
+    public MyTourDetailResponse updateTour(Long id, MyTourCreatedRequest updateRequest) {
+        // 1. DB에서 기존 MyTour 엔티티를 찾아옵니다. (영속성 컨텍스트에 의해 관리 시작)
         MyTour myTour = myTourRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("수정할 여행이 존재하지 않습니다. ID: " + id));
 
-        // 1️⃣ Title 업데이트
-        if (updateTour.getTitle() != null && !updateTour.getTitle().isEmpty()) {
-            myTour.setTitle(updateTour.getTitle());
+        // 2. 제목, 기간 등 간단한 필드를 업데이트합니다.
+        myTour.setTitle(updateRequest.getTitle());
+        myTour.setPeriodType(updateRequest.getPeriodType());
+        if (updateRequest.getPeriodType() == 1) { // 날짜 기반
+            myTour.setStartDate(updateRequest.getStartDate());
+            myTour.setEndDate(updateRequest.getEndDate());
+            myTour.setNightCount(null);
+            myTour.setDayCount(null);
+        } else { // 기간 기반
+            myTour.setNightCount(updateRequest.getNightCount());
+            myTour.setDayCount(updateRequest.getDayCount());
+            myTour.setStartDate(null);
+            myTour.setEndDate(null);
         }
 
-        // 2️⃣ PeriodType 및 날짜/기간 업데이트
-        if (updateTour.getPeriodType() != null) {
-            myTour.setPeriodType(updateTour.getPeriodType());
-            if (updateTour.getPeriodType() == 1) { // 날짜 기반
-                myTour.setStartDate(updateTour.getStartDate());
-                myTour.setEndDate(updateTour.getEndDate());
-                myTour.setNightCount(null);
-                myTour.setDayCount(null);
-            } else { // 기간 기반
-                myTour.setNightCount(updateTour.getNightCount());
-                myTour.setDayCount(updateTour.getDayCount());
-                myTour.setStartDate(null);
-                myTour.setEndDate(null);
-            }
-        }
+        // 3. Region 및 Sigungu 목록을 '비교 후 처리' 방식으로 업데이트합니다.
+        updateRegions(myTour, updateRequest.getRegions());
 
-        // 3️⃣ Regions 업데이트
-        if (updateTour.getRegions() != null && !updateTour.getRegions().isEmpty()) {
-            // 기존 regions 제거
-            myTour.getRegions().clear();
-
-            for (MyTourCreatedRequest.RegionDTO regionDTO : updateTour.getRegions()) {
-                Region region = new Region();
-                region.setAreaCode(regionDTO.getAreaCode());
-                region.setAreaName(regionDTO.getAreaName());
-                region.setTour(myTour); // 🔑 FK 설정
-
-                if (regionDTO.getSigungu() != null) {
-                    for (MyTourCreatedRequest.RegionDTO.SigunguDTO sggDTO : regionDTO.getSigungu()) {
-                        Sigungu sigungu = new Sigungu();
-                        sigungu.setCode(sggDTO.getKey());
-                        sigungu.setName(sggDTO.getName());
-                        sigungu.setRegion(region); // 🔑 FK 설정
-                        region.getSigunguList().add(sigungu);
-                    }
-                }
-
-                myTour.getRegions().add(region);
-            }
-        }
-
-        // 4️⃣ @Transactional 덕분에 변경 사항은 자동 저장
+        // 4. 스케줄 초기화 (Lazy Loading 문제 방지)
+        myTour.getSchedules().size();
+        // @Transactional 어노테이션 덕분에 메소드가 끝날 때 변경된 myTour이 자동으로 DB에 저장(update)됩니다.
         return new MyTourDetailResponse(myTour);
     }
+
+    // Region 목록을 업데이트하는 별도의 헬퍼 메소드
+    private void updateRegions(MyTour myTour, List<MyTourCreatedRequest.RegionDTO> regionDTOs) {
+        // 기존 Region 목록을 쉽게 찾기 위해 Map으로 변환 (Key: areaCode, Value: Region 엔티티)
+        Map<Long, Region> existingRegionsMap = myTour.getRegions().stream()
+                .collect(Collectors.toMap(Region::getAreaCode, region -> region));
+
+        // DTO에 있는 새로운 Region 코드 목록
+        Set<Long> newRegionAreaCodes = regionDTOs.stream()
+                .map(MyTourCreatedRequest.RegionDTO::getAreaCode)
+                .collect(Collectors.toSet());
+
+        // 4. 삭제할 Region 찾기: 기존 목록에는 있지만 새 목록에는 없는 Region을 제거
+        List<Region> regionsToRemove = new ArrayList<>();
+        for (Region existingRegion : myTour.getRegions()) {
+            if (!newRegionAreaCodes.contains(existingRegion.getAreaCode())) {
+                regionsToRemove.add(existingRegion);
+            }
+        }
+        myTour.getRegions().removeAll(regionsToRemove); // orphanRemoval=true에 의해 DB에서도 삭제됨
+
+        // 5. 추가하거나 업데이트할 Region 처리
+        for (MyTourCreatedRequest.RegionDTO regionDTO : regionDTOs) {
+            Region region = existingRegionsMap.get(regionDTO.getAreaCode());
+
+            if (region == null) {
+                // 새로운 Region인 경우: 새로 만들어서 MyTour에 추가
+                region = new Region();
+                region.setAreaCode(regionDTO.getAreaCode());
+                region.setTour(myTour);
+                myTour.getRegions().add(region);
+            }
+            // Region 이름 업데이트
+            region.setAreaName(regionDTO.getAreaName());
+
+            // 해당 Region의 Sigungu 목록도 동일한 방식으로 업데이트
+            updateSigungus(region, regionDTO.getSigungu());
+        }
+    }
+
+    // Sigungu 목록을 업데이트하는 별도의 헬퍼 메소드
+    private void updateSigungus(Region region, List<MyTourCreatedRequest.RegionDTO.SigunguDTO> sigunguDTOs) {
+        Map<Long, Sigungu> existingSigunguMap = region.getSigunguList().stream()
+                .collect(Collectors.toMap(Sigungu::getCode, sigungu -> sigungu));
+
+        Set<Long> newSigunguCodes = sigunguDTOs.stream()
+                .map(MyTourCreatedRequest.RegionDTO.SigunguDTO::getKey)
+                .collect(Collectors.toSet());
+
+        // 삭제할 Sigungu 찾기
+        List<Sigungu> sigungusToRemove = new ArrayList<>();
+        for (Sigungu existingSigungu : region.getSigunguList()) {
+            if (!newSigunguCodes.contains(existingSigungu.getCode())) {
+                sigungusToRemove.add(existingSigungu);
+            }
+        }
+        region.getSigunguList().removeAll(sigungusToRemove);
+
+        // 추가하거나 업데이트할 Sigungu 처리
+        for (MyTourCreatedRequest.RegionDTO.SigunguDTO sggDTO : sigunguDTOs) {
+            Sigungu sigungu = existingSigunguMap.get(sggDTO.getKey());
+
+            if (sigungu == null) {
+                // 새로운 Sigungu
+                sigungu = new Sigungu();
+                sigungu.setCode(sggDTO.getKey());
+                sigungu.setRegion(region);
+                region.getSigunguList().add(sigungu);
+            }
+            // Sigungu 이름 업데이트
+            sigungu.setName(sggDTO.getName());
+        }
+    }
+
 
 
     //여행 스케줄 삭제

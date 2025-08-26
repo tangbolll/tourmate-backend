@@ -1,5 +1,6 @@
 package Tourmate.accompany.domain;
 
+import Tourmate.accompany.dto.ScheduleCreateRequest;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -37,5 +38,17 @@ public class TravelSchedule {
 
     private int stayDuration;
 
+    public void update(ScheduleCreateRequest request) {
+        this.date = request.getDate();
+        this.timeSlot = request.getTimeSlot();
+        this.title = request.getTitle();
+        this.tag = request.getTag();
+        this.attributeTitle = request.getAttributeTitle();
+        this.location = request.getLocation();
+        this.latitude = request.getLatitude();
+        this.longitude = request.getLongitude();
+        this.memo = request.getMemo();
+        this.tip = request.getTip();
+    }
 }
 

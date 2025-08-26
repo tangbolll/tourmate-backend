@@ -2,14 +2,12 @@ package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
-import Tourmate.accompany.dto.MyTourCreatedRequest;
-import Tourmate.accompany.dto.MyTourScheduleRequest;
-import Tourmate.accompany.dto.ScheduleCreateRequest;
-import Tourmate.accompany.dto.TravelScheduleDTO;
+import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.MyTourService;
 import Tourmate.accompany.service.TravelScheduleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -22,6 +20,8 @@ public class TravelScheduleController {
 
     @Autowired
     private TravelScheduleService travelScheduleService;
+    @Autowired
+    private MyTourService myTourService;
 
     //각 여행 별 여행스케줄 불러오기
     @GetMapping("/travel/{travelId}")
@@ -51,9 +51,9 @@ public class TravelScheduleController {
 
     //여행스케줄 수정
     @PutMapping("/{id}")
-    public TravelSchedule updateSchedule(@PathVariable Long id, @RequestBody ScheduleCreateRequest request){
-        TravelSchedule updateSchedule = travelScheduleService.updateSchedule(id, request);
-        return updateSchedule;
+    public ResponseEntity<MyTourDetailResponse> updateSchedule(@PathVariable Long id, @RequestBody ScheduleCreateRequest request) {
+        MyTourDetailResponse response = myTourService.updateScheduleAndReturnTour(id, request);
+        return ResponseEntity.ok(response);
     }
 
     //날짜별 여행스케줄 조회

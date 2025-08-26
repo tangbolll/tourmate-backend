@@ -30,10 +30,11 @@ public class Postcard {
 
     private Long postcardType;
 
-    // 아래 3개 변수는 공유엽서(isFavorite == True)일 때만 필요
+    // 공개 범위가 1일 때만 필요한 변수들
     private String title;
     private LocalDate startDate;
     private LocalDate endDate;
+    private String location;  // 위치 필드 추가
 
     private String content;
     private String imageUrl;
@@ -42,9 +43,11 @@ public class Postcard {
     private LocalDateTime updatedAt;
 
     private boolean isFavorite;
-    private int scrapCount; // 스크랩 횟수 추가
-    private int likeCount; // 좋아요 횟수 추가
+    private int scrapCount;
+    private int likeCount;
+    private int publicScope = 0;
 
+    // 팩토리 메서드
     public static Postcard createPostcard(User user, PostcardFolder folder, String content, String imageUrl, Long postcardType) {
         Postcard postcard = new Postcard();
         postcard.user = user;
@@ -53,22 +56,30 @@ public class Postcard {
         postcard.imageUrl = imageUrl;
         postcard.createdAt = LocalDateTime.now();
         postcard.updatedAt = LocalDateTime.now();
-        postcard.scrapCount = 0; // 초기값 설정
-        postcard.likeCount = 0;  // 초기값 설정
-        postcard.postcardType = postcardType; // ★ 추가
+        postcard.scrapCount = 0;
+        postcard.likeCount = 0;
+        postcard.postcardType = postcardType;
 
         return postcard;
     }
-    //엽서 뒷면 타입 반환
-    public String getTypeImageUrl() {
-        return PostcardImageType.fromCode(this.postcardType).getImageUrl();
+
+    // 공개범위 변경 시 처리 메서드
+    public boolean togglePublicScope() {
+        this.publicScope = (this.publicScope == 0) ? 1 : 0;
+        return this.publicScope == 1;
     }
 
+    // 공개범위 변경 시 설정
+    public void setPublicDetails(String title, LocalDate startDate, LocalDate endDate, String location) {
+        this.title = title;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.location = location;
+    }
 
-    // 즐겨찾기
-    public void toggleFavorite() {
-        this.isFavorite = !this.isFavorite;
-        this.updatedAt = LocalDateTime.now();
+    // 엽서 뒷면 타입 이미지 URL 반환
+    public String getTypeImageUrl() {
+        return PostcardImageType.fromCode(this.postcardType).getImageUrl();
     }
 
     public void updatePostcard(String title, LocalDate startDate, LocalDate endDate, String content, String imageUrl, Long postcardType) {

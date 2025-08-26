@@ -10,5 +10,8 @@ import java.util.List;
 @Getter
 @Setter
 public class AIGeneratedScheduleRequest {
+    private Long travelId;
+    private List<LocalDate> dates;
+    private TravelStyle style;
     private List<SelectedAttraction> attractionList;
 }

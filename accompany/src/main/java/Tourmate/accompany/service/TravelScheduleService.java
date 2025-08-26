@@ -95,44 +95,79 @@ public class TravelScheduleService {
         return travelScheduleRepository.findById(id);
     }
 
-    public TravelSchedule updateSchedule(Long id, ScheduleCreateRequest updateSchedule){
-        TravelSchedule travelSchedule = travelScheduleRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다."));
+    @Transactional
+    public TravelScheduleDTO updateSchedule(Long id, ScheduleCreateRequest request) {
+        // 1) 엔티티 조회
+        TravelSchedule schedule = travelScheduleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다. ID: " + id));
 
-        travelSchedule.setDate(updateSchedule.getDate());
-        travelSchedule.setTimeSlot(updateSchedule.getTimeSlot());
-        travelSchedule.setTitle(updateSchedule.getTitle());
-        travelSchedule.setTag(updateSchedule.getTag());
-        travelSchedule.setAttributeTitle(updateSchedule.getAttributeTitle());
-        travelSchedule.setLocation(updateSchedule.getLocation());
-        travelSchedule.setLatitude(updateSchedule.getLatitude());
-        travelSchedule.setLongitude(updateSchedule.getLongitude());
-        travelSchedule.setMemo(updateSchedule.getMemo());
+        // 2) 필드 갱신
+        applyUpdates(schedule, request);
 
-        TravelSchedule updatedSchedule = travelScheduleRepository.save(travelSchedule);
+        // 3) 저장
+        TravelSchedule updated = travelScheduleRepository.save(schedule);
 
-        // 같은 여행에 속한 모든 스케줄 조회
-        List<TravelSchedule> allSchedulesInMyTour = travelScheduleRepository.findByTravelIdAndDate(
-                updatedSchedule.getTravel().getId(), updatedSchedule.getDate());
+        // 4) DTO 변환 후 반환
+        return new TravelScheduleDTO(updated);
+    }
 
-        // 업데이트된 스케줄과 기존 스케줄들 간의 거리 계산 및 캐싱
-        for (TravelSchedule existingSchedule : allSchedulesInMyTour) {
-            if (!existingSchedule.getId().equals(updatedSchedule.getId())) { // 자기 자신과의 거리는 계산하지 않음
-                // updatedSchedule -> existingSchedule
-                KakaoMapService.DistanceInfo distanceInfo1 = kakaoMapService.getDistanceAndEstimatedTime(
-                        updatedSchedule.getLatitude(), updatedSchedule.getLongitude(),
-                        existingSchedule.getLatitude(), existingSchedule.getLongitude());
-                saveDistanceCache(updatedSchedule, existingSchedule, distanceInfo1);
+    /**
+     * 🔹 엔티티 필드 업데이트 로직
+     */
+    private void applyUpdates(TravelSchedule s, ScheduleCreateRequest dto) {
+        s.setDate(dto.getDate());
+        s.setTimeSlot(dto.getTimeSlot());
+        s.setTitle(dto.getTitle());
+        s.setTag(dto.getTag());
+        s.setAttributeTitle(dto.getAttributeTitle());
+        s.setLocation(dto.getLocation());
+        s.setLatitude(dto.getLatitude());
+        s.setLongitude(dto.getLongitude());
+        s.setMemo(dto.getMemo());
+    }
 
-                // existingSchedule -> updatedSchedule (양방향 캐싱)
-                KakaoMapService.DistanceInfo distanceInfo2 = kakaoMapService.getDistanceAndEstimatedTime(
-                        existingSchedule.getLatitude(), existingSchedule.getLongitude(),
-                        updatedSchedule.getLatitude(), updatedSchedule.getLongitude());
-                saveDistanceCache(existingSchedule, updatedSchedule, distanceInfo2);
+
+    /**
+     * 🔹 TravelSchedule 엔티티 필드 업데이트 메서드
+     */
+    private void updateEntityFields(TravelSchedule travelSchedule, ScheduleCreateRequest dto) {
+        travelSchedule.setDate(dto.getDate());
+        travelSchedule.setTimeSlot(dto.getTimeSlot());
+        travelSchedule.setTitle(dto.getTitle());
+        travelSchedule.setTag(dto.getTag());
+        travelSchedule.setAttributeTitle(dto.getAttributeTitle());
+        travelSchedule.setLocation(dto.getLocation());
+        travelSchedule.setLatitude(dto.getLatitude());
+        travelSchedule.setLongitude(dto.getLongitude());
+        travelSchedule.setMemo(dto.getMemo());
+    }
+
+    /**
+     * 🔹 거리 계산 및 캐싱 로직 (양방향 포함)
+     */
+    private void cacheDistances(TravelSchedule updatedSchedule, List<TravelSchedule> allSchedules) {
+        for (TravelSchedule existingSchedule : allSchedules) {
+            if (existingSchedule.getId().equals(updatedSchedule.getId())) {
+                continue; // 자기 자신은 건너뜀
             }
-        }
 
-        return updatedSchedule;
+            // updated -> existing
+            cacheDistance(updatedSchedule, existingSchedule);
+
+            // existing -> updated (양방향)
+            cacheDistance(existingSchedule, updatedSchedule);
+        }
+    }
+
+    /**
+     * 🔹 개별 거리 계산 + 캐싱
+     */
+    private void cacheDistance(TravelSchedule from, TravelSchedule to) {
+        KakaoMapService.DistanceInfo distanceInfo = kakaoMapService.getDistanceAndEstimatedTime(
+                from.getLatitude(), from.getLongitude(),
+                to.getLatitude(), to.getLongitude()
+        );
+        saveDistanceCache(from, to, distanceInfo);
     }
 
     public void deleteSchedule(Long id) {
