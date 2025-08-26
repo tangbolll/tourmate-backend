@@ -24,4 +24,6 @@ public class RegisterRequest {
     private String profileImage;
     private List<String> tags;
     private List<String> preference;
+    private boolean marketingConsent;
+    private String travelStyle;
 }

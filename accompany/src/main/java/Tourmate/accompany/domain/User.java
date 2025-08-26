@@ -43,6 +43,9 @@ public class User {
     private Long age;
     private String profileImage;
 
+    private boolean marketingConsent;
+    private String travelStyle;
+
     @ElementCollection
     private List<String> preference;
 
@@ -110,7 +113,7 @@ public class User {
     // General registration constructor
     public User(String password, String email, String nickname, String phoneNumber,
                 String firstname, String lastname, String gender, LocalDate dob, Long age, String profileImage,
-                List<String> tags, List<String> preference) {
+                List<String> tags, List<String> preference, boolean marketingConsent, String travelStyle) {
         this.password = password;
         this.email = email;
         this.nickname = nickname;
@@ -123,6 +126,8 @@ public class User {
         this.profileImage = profileImage;
         this.tags = tags;
         this.preference = preference;
+        this.marketingConsent = marketingConsent;
+        this.travelStyle = travelStyle;
         this.registrationDate = LocalDateTime.now();
 
     }

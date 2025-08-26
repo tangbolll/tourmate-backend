@@ -51,7 +51,9 @@ public class AuthService {
                 request.getAge(),
                 request.getProfileImage(),
                 request.getTags(),
-                request.getPreference()
+                request.getPreference(),
+                request.isMarketingConsent(),
+                request.getTravelStyle()
         );
         newUser.setRegistrationDate(LocalDateTime.now()); // Set registration date
 
