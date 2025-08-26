@@ -5,6 +5,7 @@ import Tourmate.accompany.service.PostcardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 
@@ -17,8 +18,7 @@ public class PostcardController {
 
     // TODO: 인증 정보에서 사용자 이메일 가져오기
     private String getCurrentUserEmail() {
-        // 임시로 하드코딩된 이메일 사용
-        return "test@test.com";
+        return SecurityContextHolder.getContext().getAuthentication().getName();
     }
 
     // 기존 폴더에 엽서 생성
