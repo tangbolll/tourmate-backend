@@ -46,4 +46,6 @@ public class TravelScheduleDTO {
         this.attributeTitle = schedule.getAttributeTitle();
         this.tip = schedule.getTip();
     }
+
+
 }

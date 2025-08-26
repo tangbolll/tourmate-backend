@@ -17,12 +17,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 
 @Service
 @Transactional(readOnly = true)
@@ -34,6 +38,7 @@ public class PostcardService {
     private final UserRepository userRepository;
     private final PostcardScrapRepository postcardScrapRepository;
     private final PostcardLikeRepository postcardLikeRepository;
+
 
     // 엽서 생성(기존 폴더에 추가)
     @Transactional
@@ -74,7 +79,7 @@ public class PostcardService {
 
         // postcardType을 Enum으로 매핑
         Long postcardType = postcardRequest.getPostcardType() != null ? postcardRequest.getPostcardType() : 1L; // 기본값 1L 지정
-        PostcardImageType imageType = PostcardImageType.fromCode(postcardType);
+        // PostcardImageType imageType = PostcardImageType.fromCode(postcardType); // 이 코드는 사용되지 않습니다.
 
         Postcard postcard = Postcard.createPostcard(
                 user,
@@ -87,13 +92,32 @@ public class PostcardService {
 
         return new PostcardResponse(postcard);
     }
-
-    // 엽서 불러오기 (ID로)
-    @Transactional
+    
+    // ⭐️ 오류를 해결하기 위해 Postcard를 PostcardResponse로 변환합니다.
+    // 이 메서드는 AccompanyHomeController에서 호출됩니다.
+    @Transactional(readOnly = true)
     public PostcardResponse getPostcard(Long postcardId) {
-        Postcard postcard = postcardRepository.findById(postcardId).orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
         return new PostcardResponse(postcard);
     }
+
+    // 엽서 불러오기 (ID로)
+    @Transactional(readOnly = true)
+    public PostcardPublicResponse getPostcardById(Long id) {
+        Postcard postcard = postcardRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+
+        return new PostcardPublicResponse(postcard);
+    }
+    // publicResponse로 변환
+    @Transactional(readOnly = true)
+    public PostcardPublicResponse getPostcardPublicResponse(Long id) {
+        Postcard postcard = postcardRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+        return new PostcardPublicResponse(postcard);
+    }
+
 
     // 엽서 불러오기 (폴더로)
     @Transactional
@@ -116,12 +140,25 @@ public class PostcardService {
     }
 
     // 엽서 공개범위 수정
+    // 공개범위 토글 메서드
     @Transactional
-    public void toggleFavorite(Long postcardId) {
+    public boolean togglePublicScope(Long postcardId) {
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+
+        boolean newState = postcard.togglePublicScope();
+
+        // 별도의 save 호출 불필요, 트랜잭션 커밋 시 변경감지로 DB 업데이트됨.
+        return newState;
+    }
+
+    // 공개된 엽서 설정
+    @Transactional
+    public void updatePublicDetails(Long postcardId, String title, LocalDate startDate, LocalDate endDate, String location) {
         Postcard postcard = postcardRepository.findById(postcardId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 엽서를 찾을 수 없습니다."));
 
-        postcard.toggleFavorite(); // 즐겨찾기 상태 변경
+        postcard.setPublicDetails(title, startDate, endDate, location);
     }
 
     // 엽서 삭제
@@ -205,7 +242,7 @@ public class PostcardService {
     @Transactional
     public void unscrapPostcard(Long userId, Long postcardId) {
         PostcardScrap postcardScrap = postcardScrapRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId)
-                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다."));
+                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다.")); // 여기 괄호가 빠져있었습니다.
 
         postcardScrapRepository.delete(postcardScrap);
         postcardScrap.getPostcard().decrementScrapCount(); // 스크랩 수 감소

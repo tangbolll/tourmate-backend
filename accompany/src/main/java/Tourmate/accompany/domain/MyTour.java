@@ -49,4 +49,7 @@ public class MyTour {
     // ✅ 시도 + 시군구 계층
     @OneToMany(mappedBy = "tour", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Region> regions = new ArrayList<>();
+
+    @Version
+    private Long version;
 }

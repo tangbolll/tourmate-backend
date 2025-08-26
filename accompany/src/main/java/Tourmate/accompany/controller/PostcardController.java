@@ -1,5 +1,6 @@
 package Tourmate.accompany.controller;
 
+import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.PostcardService;
 import lombok.RequiredArgsConstructor;
@@ -52,11 +53,18 @@ public class PostcardController {
     }
 
     // 엽서 공개범위 수정
-    @PatchMapping("/{postcardId}/favorite")
-    public ResponseEntity<Void> toggleFavorite(@PathVariable Long postcardId) {
-        postcardService.toggleFavorite(postcardId);
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{id}/toggle-public")
+    public ResponseEntity<PostcardPublicResponse> togglePublicScope(@PathVariable Long id) {
+        boolean isPublic = postcardService.togglePublicScope(id);
+
+        if (isPublic) {
+            PostcardPublicResponse response = postcardService.getPostcardPublicResponse(id);
+            return ResponseEntity.ok(response);
+        } else {
+            return ResponseEntity.noContent().build();
+        }
     }
+
 
     // 엽서 삭제
     @DeleteMapping("/{postcardId}")
