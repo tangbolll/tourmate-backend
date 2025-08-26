@@ -26,4 +26,7 @@ public class Region {
 
     @OneToMany(mappedBy = "region", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Sigungu> sigunguList = new ArrayList<>();
+
+    @Version
+    private Long version;
 }

@@ -38,6 +38,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<JwtResponse> login(@RequestBody LoginRequest request) {
+
         JwtResponse response = authService.login(request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }

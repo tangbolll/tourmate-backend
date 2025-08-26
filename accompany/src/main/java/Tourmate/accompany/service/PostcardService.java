@@ -17,12 +17,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 
 @Service
 @Transactional(readOnly = true)
@@ -34,6 +38,8 @@ public class PostcardService {
     private final UserRepository userRepository;
     private final PostcardScrapRepository postcardScrapRepository;
     private final PostcardLikeRepository postcardLikeRepository;
+    private final PostcardService postcardService;
+
 
     // 엽서 생성(기존 폴더에 추가)
     @Transactional
@@ -89,11 +95,22 @@ public class PostcardService {
     }
 
     // 엽서 불러오기 (ID로)
-    @Transactional
-    public PostcardResponse getPostcard(Long postcardId) {
-        Postcard postcard = postcardRepository.findById(postcardId).orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
-        return new PostcardResponse(postcard);
+    @Transactional(readOnly = true)
+    public PostcardPublicResponse getPostcardById(Long id) {
+        Postcard postcard = postcardRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+
+        return new PostcardPublicResponse(postcard);
     }
+
+    // publicResponse로 변환
+    @Transactional(readOnly = true)
+    public PostcardPublicResponse getPostcardPublicResponse(Long id) {
+        Postcard postcard = postcardRepository.findById(id)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+        return new PostcardPublicResponse(postcard);
+    }
+
 
     // 엽서 불러오기 (폴더로)
     @Transactional
@@ -116,12 +133,25 @@ public class PostcardService {
     }
 
     // 엽서 공개범위 수정
+    // 공개범위 토글 메서드
     @Transactional
-    public void toggleFavorite(Long postcardId) {
+    public boolean togglePublicScope(Long postcardId) {
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+
+        boolean newState = postcard.togglePublicScope();
+
+        // 별도의 save 호출 불필요, 트랜잭션 커밋 시 변경감지로 DB 업데이트됨.
+        return newState;
+    }
+
+    // 공개된 엽서 설정
+    @Transactional
+    public void updatePublicDetails(Long postcardId, String title, LocalDate startDate, LocalDate endDate, String location) {
         Postcard postcard = postcardRepository.findById(postcardId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 엽서를 찾을 수 없습니다."));
 
-        postcard.toggleFavorite(); // 즐겨찾기 상태 변경
+        postcard.setPublicDetails(title, startDate, endDate, location);
     }
 
     // 엽서 삭제

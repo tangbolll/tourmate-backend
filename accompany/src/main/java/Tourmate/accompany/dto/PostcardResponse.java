@@ -23,7 +23,7 @@ public class PostcardResponse {
     private Long userId;
     private String author;
     private LocalDateTime createdAt;
-    private boolean isFavorite;
+    private int publicScope = 0;
 
     public PostcardResponse(Postcard postcard) {
         // 기존 필드 매핑
@@ -37,8 +37,7 @@ public class PostcardResponse {
         this.userId = postcard.getUser().getUserId();
         this.author = postcard.getUser().getNickname();
         this.createdAt = postcard.getCreatedAt();
-        this.isFavorite = postcard.isFavorite();
-
+        this.publicScope = postcard.getPublicScope();
         // 내부에서 타입 이미지 URL 할당
         if (postcard.getPostcardType() != null) {
             this.typeImageUrl = PostcardImageType.fromCode(postcard.getPostcardType()).getImageUrl();

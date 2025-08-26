@@ -20,4 +20,7 @@ public class Sigungu {
     @JoinColumn(name = "region_id")
     @JsonIgnore
     private Region region;
+
+    @Version
+    private Long version;
 }
