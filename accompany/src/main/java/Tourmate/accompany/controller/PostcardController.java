@@ -136,4 +136,11 @@ public class PostcardController {
         postcardService.unlikePostcard(userId, postcardId);
         return ResponseEntity.noContent().build();
     }
+
+    // 사용자가 좋아요한 엽서 목록 조회
+    @GetMapping("/users/{userId}/liked")
+    public ResponseEntity<List<PostcardSimpleResponse>> getLikedPostcards(@PathVariable Long userId) {
+        List<PostcardSimpleResponse> likedPostcards = postcardService.getLikedPostcards(userId);
+        return ResponseEntity.ok(likedPostcards);
+    }
 }

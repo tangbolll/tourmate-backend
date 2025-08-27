@@ -257,6 +257,15 @@ public class PostcardService {
                 .collect(Collectors.toList());
     }
 
+    // 사용자가 좋아요한 엽서 목록 조회
+    @Transactional(readOnly = true)
+    public List<PostcardSimpleResponse> getLikedPostcards(Long userId) {
+        List<PostcardLike> likedPostcards = postcardLikeRepository.findByUser_UserId(userId);
+        return likedPostcards.stream()
+                .map(postcardLike -> new PostcardSimpleResponse(postcardLike.getPostcard()))
+                .collect(Collectors.toList());
+    }
+
     // 엽서 좋아요
     @Transactional
     public void likePostcard(Long userId, Long postcardId) {
