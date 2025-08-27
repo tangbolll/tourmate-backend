@@ -395,7 +395,7 @@ public class MyTourService {
 
 
     //여행 스케줄 삭제
-        @Transactional
+    @Transactional
     public void deleteTour(Long id) {
         MyTour target = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("투어가 존재하지 않습니다."));

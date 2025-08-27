@@ -2,6 +2,7 @@ package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
+import Tourmate.accompany.dto.MyTourDetailResponse;
 import Tourmate.accompany.dto.ScheduleCreateRequest;
 import Tourmate.accompany.dto.ScheduleDetailResponse;
 import Tourmate.accompany.dto.TravelScheduleDTO;
@@ -9,6 +10,7 @@ import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.DistanceCacheRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
 import Tourmate.accompany.domain.DistanceCache;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,48 +39,42 @@ public class TravelScheduleService {
     }
 
     //스케줄 생성, 조회, 수정, 삭제
-    public TravelSchedule createSchedule(ScheduleCreateRequest newSchedule) {
-        TravelSchedule travelSchedule = new TravelSchedule();
+    @Transactional
+    public MyTourDetailResponse createScheduleAndReturnTour(ScheduleCreateRequest request) {
+        TravelSchedule schedule = new TravelSchedule();
+        MyTour travel = myTourRepository.findById(request.getTravelId())
+                .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다. ID: " + request.getTravelId()));
 
-        MyTour travel = myTourRepository.findById(newSchedule.getTravelId())
-                .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다."));
+        schedule.setTravel(travel);
+        applyUpdates(schedule, request);
 
-        travelSchedule.setDate(newSchedule.getDate());
-        travelSchedule.setTimeSlot(newSchedule.getTimeSlot());
-        travelSchedule.setTitle(newSchedule.getTitle());
-        travelSchedule.setTag(newSchedule.getTag());
-        travelSchedule.setAttributeTitle(newSchedule.getAttributeTitle());
-        travelSchedule.setLocation(newSchedule.getLocation());
-        travelSchedule.setLatitude(newSchedule.getLatitude());
-        travelSchedule.setLongitude(newSchedule.getLongitude());
-        travelSchedule.setMemo(newSchedule.getMemo());
-        travelSchedule.setTravel(travel);
+        TravelSchedule saved = travelScheduleRepository.save(schedule);
 
-        TravelSchedule savedSchedule = travelScheduleRepository.save(travelSchedule);
-
-        // 같은 여행에 속한 모든 스케줄 조회
-        List<TravelSchedule> allSchedulesInMyTour = travelScheduleRepository.findByTravelIdAndDate(
-                savedSchedule.getTravel().getId(), savedSchedule.getDate());
-
-        // 새로 생성된 스케줄과 기존 스케줄들 간의 거리 계산 및 캐싱
-        for (TravelSchedule existingSchedule : allSchedulesInMyTour) {
-            if (!existingSchedule.getId().equals(savedSchedule.getId())) { // 자기 자신과의 거리는 계산하지 않음
-                // savedSchedule -> existingSchedule
+        // 거리 계산 캐시
+        List<TravelSchedule> allSchedules = travelScheduleRepository.findByTravelIdAndDate(
+                saved.getTravel().getId(), saved.getDate());
+        for (TravelSchedule existingSchedule : allSchedules) {
+            if (!existingSchedule.getId().equals(saved.getId())) {
                 KakaoMapService.DistanceInfo distanceInfo1 = kakaoMapService.getDistanceAndEstimatedTime(
-                        savedSchedule.getLatitude(), savedSchedule.getLongitude(),
+                        saved.getLatitude(), saved.getLongitude(),
                         existingSchedule.getLatitude(), existingSchedule.getLongitude());
-                saveDistanceCache(savedSchedule, existingSchedule, distanceInfo1);
+                saveDistanceCache(saved, existingSchedule, distanceInfo1);
 
-                // existingSchedule -> savedSchedule (양방향 캐싱)
                 KakaoMapService.DistanceInfo distanceInfo2 = kakaoMapService.getDistanceAndEstimatedTime(
                         existingSchedule.getLatitude(), existingSchedule.getLongitude(),
-                        savedSchedule.getLatitude(), savedSchedule.getLongitude());
-                saveDistanceCache(existingSchedule, savedSchedule, distanceInfo2);
+                        saved.getLatitude(), saved.getLongitude());
+                saveDistanceCache(existingSchedule, saved, distanceInfo2);
             }
         }
 
-        return savedSchedule;
+        // Lazy 초기화
+        travel.getSchedules().size();
+
+        return new MyTourDetailResponse(travel);
     }
+
+
+
 
     private void saveDistanceCache(TravelSchedule startSchedule, TravelSchedule endSchedule, KakaoMapService.DistanceInfo distanceInfo) {
         DistanceCache distanceCache = new DistanceCache();

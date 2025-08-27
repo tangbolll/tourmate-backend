@@ -35,7 +35,7 @@ public class MyTourController {
 
     @GetMapping("/tourInfo/{areaCode}")
     public String TourInfo(@PathVariable Long areaCode,
-                               @RequestParam(required = false) Long sigunguCode) {
+                           @RequestParam(required = false) Long sigunguCode) {
         return myTourService.getTourInfoByArea(areaCode, sigunguCode);
     }
 
@@ -105,4 +105,3 @@ public class MyTourController {
     }
 
 }
-
