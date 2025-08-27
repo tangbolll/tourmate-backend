@@ -23,6 +23,7 @@ public class PostcardResponse {
     private Long userId;
     private String author;
     private LocalDateTime createdAt;
+    private String location;
     private int publicScope = 0;
 
     public PostcardResponse(Postcard postcard) {
@@ -40,11 +41,13 @@ public class PostcardResponse {
         this.author = postcard.getUser().getNickname();
         this.createdAt = postcard.getCreatedAt();
         this.publicScope = postcard.getPublicScope();
+        this.location = postcard.getLocation();
         // 내부에서 타입 이미지 URL 할당
         if (postcard.getPostcardType() != null) {
             this.typeImageUrl = PostcardImageType.fromCode(postcard.getPostcardType()).getImageUrl();
         } else {
             this.typeImageUrl = PostcardImageType.TYPE1.getImageUrl();
         }
+
     }
 }
