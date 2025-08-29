@@ -118,8 +118,10 @@ public class PostcardController {
 
     // 사용자가 스크랩한 엽서 목록 조회
     @GetMapping("/users/{userId}/scrapped")
-    public ResponseEntity<List<PostcardSimpleResponse>> getScrappedPostcards(@PathVariable Long userId) {
-        List<PostcardSimpleResponse> scrappedPostcards = postcardService.getScrappedPostcards(userId);
+    public ResponseEntity<List<PostcardSimpleResponse>> getScrappedPostcards(
+            @PathVariable Long userId,
+            @RequestParam(defaultValue = "newest") String sortBy) {
+        List<PostcardSimpleResponse> scrappedPostcards = postcardService.getScrappedPostcards(userId, sortBy);
         return ResponseEntity.ok(scrappedPostcards);
     }
 

@@ -248,14 +248,31 @@ public class PostcardService {
         postcardScrap.getPostcard().decrementScrapCount(); // 스크랩 수 감소
     }
 
-    // 사용자가 스크랩한 엽서 목록 조회
-    @Transactional(readOnly = true)
-    public List<PostcardSimpleResponse> getScrappedPostcards(Long userId) {
-        List<PostcardScrap> scrappedPostcards = postcardScrapRepository.findByUser_UserId(userId);
+    // 사용자가 스크랩한 엽서 목록 조회 - 정렬 옵션 추가
+        @Transactional(readOnly = true)
+        public List<PostcardSimpleResponse> getScrappedPostcards(Long userId) {
+        List<PostcardScrap> scrappedPostcards = postcardScrapRepository.findByUser_UserIdOrderByCreatedAtDesc(userId);
         return scrappedPostcards.stream()
-                .map(postcardScrap -> new PostcardSimpleResponse(postcardScrap.getPostcard()))
+                .map(PostcardSimpleResponse::new) // 새로운 생성자 사용
                 .collect(Collectors.toList());
-    }
+        }
+
+        @Transactional(readOnly = true)
+        public List<PostcardSimpleResponse> getScrappedPostcards(Long userId, String sortBy) {
+        List<PostcardScrap> scrappedPostcards;
+        
+        if ("closestTrip".equals(sortBy)) {
+                // 여행시작일 가까운 순
+                scrappedPostcards = postcardScrapRepository.findByUser_UserIdOrderByPostcardStartDateAsc(userId);
+        } else {
+                // 기본값: 스크랩한 엽서 순 (최신 스크랩순)
+                scrappedPostcards = postcardScrapRepository.findByUser_UserIdOrderByCreatedAtDesc(userId);
+        }
+        
+        return scrappedPostcards.stream()
+                .map(PostcardSimpleResponse::new)
+                .collect(Collectors.toList());
+        }
 
     // 사용자가 좋아요한 엽서 목록 조회
     @Transactional(readOnly = true)

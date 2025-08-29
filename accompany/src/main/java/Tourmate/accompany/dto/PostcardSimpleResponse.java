@@ -1,8 +1,10 @@
 package Tourmate.accompany.dto;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import Tourmate.accompany.domain.Postcard;
+import Tourmate.accompany.domain.PostcardScrap;
 import lombok.Data;
 
 @Data
@@ -15,7 +17,10 @@ public class PostcardSimpleResponse {
     private int likeCount; 
     private LocalDateTime createdAt;
     private String location;
+    private LocalDateTime scrappedAt; // 스크랩한 날짜 추가
+    private LocalDate startDate; // 여행 시작일 추가
 
+    // 기존 생성자
     public PostcardSimpleResponse(Postcard postcard) {
         this.postcardId = postcard.getId();
         this.title = postcard.getTitle();
@@ -25,13 +30,40 @@ public class PostcardSimpleResponse {
         this.likeCount = postcard.getLikeCount();
         this.createdAt = postcard.getCreatedAt();
         this.location = postcard.getLocation();
+        this.startDate = postcard.getStartDate(); // 여행 시작일
+        this.scrappedAt = null;
     }
-        // getter 메소드들도 추가
+
+    // PostcardScrap을 받는 생성자
+    public PostcardSimpleResponse(PostcardScrap postcardScrap) {
+        Postcard postcard = postcardScrap.getPostcard();
+        this.postcardId = postcard.getId();
+        this.title = postcard.getTitle();
+        this.imageUrl = postcard.getImageUrl();
+        this.author = postcard.getUser().getNickname();
+        this.scrapCount = postcard.getScrapCount();
+        this.likeCount = postcard.getLikeCount();
+        this.createdAt = postcard.getCreatedAt();
+        this.location = postcard.getLocation();
+        this.startDate = postcard.getStartDate(); // 여행 시작일
+        this.scrappedAt = postcardScrap.getCreatedAt(); // 스크랩 시간
+    }
+
+    // getter 메소드들도 추가
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
     public String getLocation() {
         return location;
+    }
+
+    public LocalDateTime getScrappedAt() {
+        return scrappedAt;
+    }
+
+    // getter 추가
+    public LocalDate getStartDate() {
+        return startDate;
     }
 }
