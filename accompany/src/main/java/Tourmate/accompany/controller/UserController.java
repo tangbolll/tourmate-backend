@@ -1,6 +1,7 @@
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.UserDto;
 import Tourmate.accompany.dto.UserProfileUpdateRequest; // Import UserProfileUpdateRequest
 import Tourmate.accompany.service.UserService;
 import org.springframework.http.ResponseEntity; // Import ResponseEntity
@@ -19,14 +20,15 @@ public class UserController {
         this.userService = userService;
     }
 
-    @GetMapping("/{id}")
-    public User getUser(@PathVariable Long id){
-        return userService.getUser(id);
+    @GetMapping("/{userId}")
+    public ResponseEntity<UserDto> getUserProfile(@PathVariable Long userId) {
+        UserDto userDto = userService.getUserProfile(userId);
+        return ResponseEntity.ok(userDto);
     }
 
     @GetMapping
-    public List<User> getAllUsers() {
-        return userService.getAllUsers();
+    public List<UserDto> getAllUsers() { // UserDto를 반환하도록 변경
+        return userService.getAllUserProfiles();
     }
 
     @PostMapping

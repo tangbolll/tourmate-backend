@@ -2,12 +2,15 @@ package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.ChatRoom;
 import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.UserDto;
 import Tourmate.accompany.dto.UserProfileUpdateRequest; // Import UserProfileUpdateRequest
 import Tourmate.accompany.dto.ChatRoomResponse;
 import Tourmate.accompany.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Value;
 import java.util.UUID;
@@ -34,12 +37,27 @@ public class UserService {
     @Value("${spring.cloud.aws.s3.url}")
     private String s3Url;
 
-    public User getUser(Long id) {
-        return userRepository.findById(id).orElse(null);
+    @Transactional(readOnly = true)
+    public UserDto getUserProfile(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with id: " + userId));
+
+        // Hibernate.initialize()를 사용하여 tags 컬렉션을 강제로 초기화
+        // 이 코드가 있으면 JPA 세션이 닫히기 전에 데이터가 로딩됩니다.
+        Hibernate.initialize(user.getTags());
+        Hibernate.initialize(user.getPreference());
+
+
+        // 이제 tags는 초기화되었으므로 DTO 변환이 안전하게 이루어집니다.
+        return UserDto.from(user);
     }
 
-    public List<User> getAllUsers() {
-        return userRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<UserDto> getAllUserProfiles() {
+        List<User> users = userRepository.findAll();
+        return users.stream()
+                .map(UserDto::from)
+                .collect(Collectors.toList());
     }
 
     public User saveUser(User user) {
