@@ -14,14 +14,14 @@ import Tourmate.accompany.service.ChatRoomService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.beans.factory.annotation.Value; // ← 추가!
+import org.springframework.beans.factory.annotation.Value;
 
-// AWS S3 관련 import
 import io.awspring.cloud.s3.S3Template;
+
+import jakarta.persistence.EntityManager;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,6 +40,7 @@ public class AccompanyService {
     private final AccompanyLikeRepository accompanyLikeRepository;
     private final AccompanyStatusRepository accompanyStatusRepository;
     private final ChatRoomService chatRoomService;
+    private final EntityManager entityManager; // Added
 
     // S3 관련 필드들
     private final S3Template s3Template;
@@ -55,31 +56,51 @@ public class AccompanyService {
                            UserRepository userRepository, 
                            AccompanyLikeRepository accompanyLikeRepository, 
                            AccompanyStatusRepository accompanyStatusRepository,
-                           S3Template s3Template, ChatRoomService chatRoomService) {
+                           S3Template s3Template, ChatRoomService chatRoomService, EntityManager entityManager) {
         this.accompanyRepository = accompanyRepository;
         this.userRepository = userRepository;
         this.accompanyLikeRepository = accompanyLikeRepository;
         this.accompanyStatusRepository = accompanyStatusRepository;
         this.s3Template = s3Template;
         this.chatRoomService = chatRoomService;
+        this.entityManager = entityManager; // Added
     }
 
     @Transactional(readOnly = true) // Use readOnly for query methods
     public List<AccompanyFeedDto> getAllAccompaniesAsDto(Long userId) {
         List<Accompany> accompanies = accompanyRepository.findAllWithDetails();
+        User currentUser = userRepository.findById(userId).orElse(null);
+
+        final Map<Long, String> userApplicationStatusMap;
+        if (currentUser != null) {
+            List<AccompanyStatus> userApplications = accompanyStatusRepository.findByUser_UserIdWithAccompany(userId);
+            userApplicationStatusMap = userApplications.stream()
+                    .collect(Collectors.toMap(
+                            app -> app.getAccompany().getId(),
+                            app -> app.getStatus().name()
+                    ));
+        } else {
+            userApplicationStatusMap = new HashMap<>();
+        }
 
         return accompanies.stream()
                 .map(accompany -> {
-                    Optional<AccompanyStatus> applicationOpt = accompanyStatusRepository
-                            .findByAccompanyAndUser(accompany, userRepository.findById(userId).orElse(null));
-
-                    String userApplicationStatus = applicationOpt
-                            .map(a -> a.getStatus().name())
-                            .orElse(null);
-
+                    String userApplicationStatus = userApplicationStatusMap.get(accompany.getId());
                     return new AccompanyFeedDto(accompany, userApplicationStatus);
                 })
                 .collect(Collectors.toList());
+    }
+
+    // `getAllAccompanySummaries()` 메서드
+    @Transactional(readOnly = true)
+    public List<AccompanySummaryDto> getAllAccompanySummaries() {
+        // ✨ JPA Repository에서 DTO를 한 번에 가져오는 쿼리를 사용
+        List<AccompanySummaryDto> summaries = accompanyRepository.findAllSummaryDetails();
+
+        // 이전에 복잡했던 로직(findAllByIdWithImageUrlsOnly 호출, detach 등)은 모두 제거합니다.
+        // DTO를 생성하는 JPQL 쿼리에서 이미 mainImageUrl을 포함했기 때문입니다.
+
+        return summaries;
     }
 
     public Accompany save(Accompany accompany){
@@ -163,7 +184,7 @@ public class AccompanyService {
     }
     // 내가 참여한 동행
     public Set<Accompany> findParticipatingAccompanies(Long userId) {
-        Optional<User> userOpt = userRepository.findById(userId);
+        Optional<User> userOpt = userRepository.findByIdWithAccompanyList(userId);
         if (userOpt.isPresent()) {
             User user = userOpt.get();
             return user.getAccompanyList();
@@ -325,6 +346,12 @@ public class AccompanyService {
     Set<String> imageUrls = saveImagesToS3(images); // <-- 수정된 부분
     accompany.setImageUrls(imageUrls);
 
+    // ✨ mainImageUrl 설정 로직 추가
+    if (imageUrls != null && !imageUrls.isEmpty()) {
+        accompany.setMainImageUrl(imageUrls.iterator().next());
+    } else {
+        accompany.setMainImageUrl(null); // 이미지가 없는 경우 null로 설정
+    }
     accompany.setGender(request.getGender());
     accompany.setAgeGroup(request.getAgeGroup());
     accompany.setCategory(request.getCategory());
@@ -399,9 +426,20 @@ public class AccompanyService {
             }
         }
 
+        // 1. 동행과 관련된 모든 AccompanyStatus 삭제
         List<AccompanyStatus> applications = accompanyStatusRepository.findByAccompanyId(id);
         accompanyStatusRepository.deleteAll(applications);
 
+        // 2. 동행과 관련된 모든 참가자(participant_accompany) 관계 해제
+        // 양방향 관계이므로 각 User에서도 해당 동행을 제거해야 함
+        for (User participant : new HashSet<>(target.getParticipants())) { // ConcurrentModificationException 방지
+            participant.getAccompanyList().remove(target);
+            userRepository.save(participant); // 변경된 User 정보 저장
+        }
+        target.getParticipants().clear(); // 동행의 참여자 목록 비우기
+        accompanyRepository.save(target); // 변경된 동행 정보 저장 (관계 해제 반영)
+
+        // 3. 동행 삭제
         accompanyRepository.delete(target);
     }
     // 좋아요 기능
@@ -473,6 +511,25 @@ public class AccompanyService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return accompanyLikeRepository.existsByUserAndAccompany(user, accompany);
+    }
+
+    public Map<Long, Boolean> getBatchLikeStatus(List<Long> accompanyIds, Long userId) {
+        Map<Long, Boolean> likedStatuses = new HashMap<>();
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // Fetch all likes for the user and the given accompanies in one query
+        List<AccompanyLike> likedAccompanyLikes = accompanyLikeRepository.findByUserAndAccompany_IdIn(user, accompanyIds);
+        Set<Long> likedAccompanyIds = likedAccompanyLikes.stream()
+                .map(like -> like.getAccompany().getId())
+                .collect(Collectors.toSet());
+
+        for (Long accompanyId : accompanyIds) {
+            // Check if the accompany is liked by the user
+            boolean isLiked = likedAccompanyIds.contains(accompanyId);
+            likedStatuses.put(accompanyId, isLiked);
+        }
+        return likedStatuses;
     }
     // 동행 신청
     public AccompanyStatus applyForAccompany(Long accompanyId, Long userId) {
@@ -715,7 +772,7 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
      * 동행 참가자 목록 조회 (ACCEPTED 상태 + 호스트)
      */
     public List<User> getParticipantsByAccompanyId(Long accompanyId) {
-        Optional<Accompany> accompanyOpt = accompanyRepository.findById(accompanyId);
+        Optional<Accompany> accompanyOpt = accompanyRepository.findByIdWithDetails(accompanyId);
         if (accompanyOpt.isEmpty()) {
             return new ArrayList<>();
         }

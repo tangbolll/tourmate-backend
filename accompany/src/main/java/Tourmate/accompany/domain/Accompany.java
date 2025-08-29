@@ -18,13 +18,45 @@ import com.fasterxml.jackson.annotation.JsonManagedReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString; // Added
 import com.fasterxml.jackson.annotation.JsonIgnore; 
 
+import org.hibernate.annotations.BatchSize; // Added for @BatchSize
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties; // Added for @JsonIgnoreProperties
 
 @Entity
 @Getter
 @Setter
+@JsonIgnoreProperties({"chatRoom"}) // Ignore chatRoom during serialization
 public class Accompany {
+    @Override
+    public String toString() {
+        return "Accompany{"
+               + "id=" + id + 
+               ", location='" + location + "'" + 
+               ", title='" + title + "'" + 
+               ", gender='" + gender + "'" + 
+               ", maxRecruit=" + maxRecruit + 
+               ", meetPlace='" + meetPlace + "'" + 
+               ", postDate=" + postDate + 
+               ", updateDate=" + updateDate + 
+               ", views=" + views + 
+               ", recStartDate=" + recStartDate + 
+               ", recEndDate=" + recEndDate + 
+               ", tripStartDate=" + tripStartDate + 
+               ", tripEndDate=" + tripEndDate + 
+               ", intro='" + intro + "'" + 
+               ", likeCount=" + likeCount + 
+               ", status=" + status + 
+               ", ageGroup=" + ageGroup + 
+               ", imageUrls=" + imageUrls + 
+               ", category=" + category + 
+               ", tag=" + tag + 
+               // host, participants, applicants, likes, comments는 순환 참조 또는 지연 로딩 문제로 제외
+               "}";
+    }
+
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -61,6 +93,7 @@ public class Accompany {
     )
     @Column(name = "image_urls") 
     private Set<String> imageUrls = new HashSet<>();
+    private String mainImageUrl;
 
     @ElementCollection
     private Set<String> category = new HashSet<>();
@@ -78,12 +111,13 @@ public class Accompany {
     @ManyToMany(mappedBy = "accompanyList")
     @JsonIgnore
 
+    @BatchSize(size = 100)
     private Set<User> participants = new HashSet<>();
 
     //applicant - JSON에서 제외 (순환 참조 방지)
     @ManyToMany(mappedBy = "applyList")
     @JsonIgnore
-
+    @BatchSize(size = 100)
     private Set<User> applicants = new HashSet<>();
 
     // ChatRoom for this Accompany - JSON에서 제외 (순환 참조 방지)
@@ -95,12 +129,13 @@ public class Accompany {
     // 좋아요 - JSON에서 제외 (성능상 이유)
     @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
+    @BatchSize(size = 100)
     private List<AccompanyLike> likes = new ArrayList<>();
 
     // 코멘트 - JSON에서 제외 (성능상 이유)
     @OneToMany(mappedBy = "accompany", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
-
+    @BatchSize(size = 100)
     private List<Comment> comments = new ArrayList<>();
 
     // // 신청 상태 연관관계

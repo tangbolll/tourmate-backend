@@ -15,4 +15,5 @@ public interface AccompanyLikeRepository extends JpaRepository<AccompanyLike, Lo
     long countByAccompany(Accompany accompany);
     boolean existsByUserAndAccompany(User user, Accompany accompany);
     List<AccompanyLike> findByUser(User user);
+    List<AccompanyLike> findByUserAndAccompany_IdIn(User user, List<Long> accompanyIds);
 }

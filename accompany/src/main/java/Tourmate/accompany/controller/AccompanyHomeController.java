@@ -51,14 +51,14 @@ public class AccompanyHomeController {
 
     // 동행 홈
     @GetMapping("/home")
-    public AccompanyHomeResponse getHomeData(@RequestParam Long id) {
-        System.out.println("프론트엔드에서 요청이 들어왔습니다.");
+    public List<AccompanySummaryDto> getHomeData(@RequestParam Long id) { // Changed return type
+        System.out.println("프론트엔드에서 요청이 들어왔습니다. (AccompanySummaryDto)");
 
-        List<AccompanyApplicationStatusDto> myAccompanies = accompanyService.findAppliedAccompanies(id);
-        List<AccompanyFeedDto> feed = accompanyService.getAllAccompaniesAsDto(id); // id 전달
+        // Call a new service method to get AccompanySummaryDto list
+        List<AccompanySummaryDto> feedSummaries = accompanyService.getAllAccompanySummaries(); // New service method
 
-        System.out.println("요청 처리 완료");
-        return new AccompanyHomeResponse(myAccompanies, feed);
+        System.out.println("요청 처리 완료 (AccompanySummaryDto)");
+        return feedSummaries;
     }
 
     @GetMapping("/my-tours/brief")
@@ -199,6 +199,12 @@ public class AccompanyHomeController {
         boolean isLiked = accompanyService.isAccompanyLikedByUser(accompanyId, id);
         int likeCount = accompanyService.getLikeCount(accompanyId);
         return ResponseEntity.ok(new AccompanyLikeResponse(isLiked, likeCount));
+    }
+
+    @PostMapping("/likes/batch")
+    public ResponseEntity<BatchLikeStatusResponse> getBatchLikeStatus(@RequestBody BatchLikeStatusRequest request) {
+        Map<Long, Boolean> likedStatuses = accompanyService.getBatchLikeStatus(request.getAccompanyIds(), request.getUserId());
+        return ResponseEntity.ok(new BatchLikeStatusResponse(likedStatuses));
     }
 
     // 댓글 작성

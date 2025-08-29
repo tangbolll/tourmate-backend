@@ -18,6 +18,7 @@ public class AccompanyApplicationStatusDto {
     private final String title;
     private final String location;
     private List<String> images;
+    private final String mainImageUrl;
     private final LocalDate tripStartDate;
     private LocalDate tripEndDate;
     private final String nickname;
@@ -38,9 +39,14 @@ public class AccompanyApplicationStatusDto {
         this.accompanyStatus = accompany.getStatus() != null
                 ? accompany.getStatus().name()
                 : "RECRUITING";
-        this.images = accompany.getImageUrls() != null
-                ? new ArrayList<>(accompany.getImageUrls())
-                : new ArrayList<>();
+        // ✨ mainImageUrl을 설정하는 로직
+        String mainImage = null;
+        if (accompany.getMainImageUrl() != null) {
+            mainImage = accompany.getMainImageUrl();
+        } else if (accompany.getImageUrls() != null && !accompany.getImageUrls().isEmpty()) {
+            mainImage = accompany.getImageUrls().iterator().next();
+        }
+        this.mainImageUrl = mainImage;
         this.userApplicationStatus = null;
 
     }

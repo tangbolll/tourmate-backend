@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnore; // 👈 import 추가
+import org.hibernate.annotations.BatchSize; // Added for @BatchSize
 
 @Setter
 @Getter
@@ -97,8 +98,9 @@ public class User {
     private List<MyTour> myTourParticipant = new ArrayList<>();
 
 // chat
-    @ManyToMany(mappedBy = "users", fetch = FetchType.EAGER) // ChatRoom의 'users' 필드를 매핑
+    @ManyToMany(mappedBy = "users", fetch = FetchType.LAZY) // ChatRoom의 'users' 필드를 매핑
     @JsonIgnore
+    @BatchSize(size = 100) // Added for batch fetching
     private Set<ChatRoom> chatRooms = new HashSet<>();
 
     public void addChatRoom(ChatRoom chatRoom) {
