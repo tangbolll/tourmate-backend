@@ -37,9 +37,9 @@ public class UserController {
     }
 
     @PutMapping("/{userId}") // Add PUT mapping
-    public ResponseEntity<User> updateUser(@PathVariable Long userId, @RequestBody UserProfileUpdateRequest request) {
+    public ResponseEntity<UserDto> updateUser(@PathVariable Long userId, @RequestBody UserProfileUpdateRequest request) {
         User updatedUser = userService.updateUserProfile(userId, request);
-        return ResponseEntity.ok(updatedUser);
+        return ResponseEntity.ok(UserDto.from(updatedUser));
     }
 
     @GetMapping("/check-nickname")

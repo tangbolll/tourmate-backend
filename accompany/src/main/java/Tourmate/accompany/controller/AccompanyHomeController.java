@@ -386,24 +386,19 @@ public class AccompanyHomeController {
             }
 
             // 신청자 목록 (PENDING)
-            List<Map<String, Object>> applicants = accompanyService.getApplicantsByAccompanyId(accompanyId)
-                    .stream()
-                    .map(applicant -> {
-                        Map<String, Object> data = new HashMap<>();
-                        data.put("id", applicant.getUserId());
-                        data.put("nickname", applicant.getNickname());
-                        return data;
-                    })
-                    .collect(Collectors.toList());
+            List<UserResponse> applicants = accompanyService.getApplicantsByAccompanyId(accompanyId);
 
             // 참가자 목록 (ACCEPTED + 호스트)
-            List<Map<String, Object>> participants = accompanyService.getParticipantsByAccompanyId(accompanyId)
-                    .stream()
+            List<UserResponse> participants = accompanyService.getParticipantsByAccompanyId(accompanyId);
+
+            List<Map<String, Object>> participantsWithHostFlag = participants.stream()
                     .map(participant -> {
                         Map<String, Object> data = new HashMap<>();
                         data.put("id", participant.getUserId());
                         data.put("nickname", participant.getNickname());
-                        // 호스트 여부: AccompanyDetailResponse에 저장된 userId와 비교
+                        data.put("gender", participant.getGender()); // Add gender
+                        data.put("age", participant.getAge());       // Add age
+                        data.put("tags", participant.getTags());     // Add tags
                         data.put("isHost", participant.getUserId().equals(accompanyInfo.getUserId()));
                         return data;
                     })
@@ -412,7 +407,7 @@ public class AccompanyHomeController {
             Map<String, Object> response = new HashMap<>();
             response.put("accompanyInfo", accompanyInfo);
             response.put("applicants", applicants);
-            response.put("participants", participants);
+            response.put("participants", participantsWithHostFlag);
             response.put("applications", applicants); // 호환성
 
             return ResponseEntity.ok(response);

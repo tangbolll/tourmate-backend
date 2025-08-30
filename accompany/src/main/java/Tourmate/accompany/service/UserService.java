@@ -75,6 +75,8 @@ public class UserService {
             user.setTags(request.getTags());
         }
 
+        Hibernate.initialize(user.getPreference()); // Add this line
+        Hibernate.initialize(user.getFavoriteTourId()); // Add this line
         return userRepository.save(user);
     }
 

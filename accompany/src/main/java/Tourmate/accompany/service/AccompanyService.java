@@ -539,6 +539,10 @@ public class AccompanyService {
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (accompany.getParticipants().size() >= accompany.getMaxRecruit()) {
+            throw new IllegalStateException("Recruitment is full.");
+        }
         
         // 🔥 기존 신청 확인 - CANCELLED는 제외
         Optional<AccompanyStatus> existingApplication = accompanyStatusRepository.findByAccompanyAndUser(accompany, user);
@@ -619,6 +623,11 @@ public class AccompanyService {
 
         application.setStatus(AccompanyStatus.ApplicationStatus.ACCEPTED);
         accompanyStatusRepository.save(application);
+
+        if (accompany.getParticipants().size() >= accompany.getMaxRecruit()) {
+            accompany.setStatus(Accompany.AccompanyStatus.COMPLETED);
+            accompanyRepository.save(accompany);
+        }
 
     }
     // 동행 신청 거절 (호스트)
@@ -761,37 +770,39 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
      * 동행 신청자 목록 조회 (PENDING 상태)
      * 기존 AccompanyStatusRepository 활용
      */
-    public List<User> getApplicantsByAccompanyId(Long accompanyId) {
-        // 1단계: AccompanyStatusRepository에 메서드 추가 필요
-        List<AccompanyStatus> pendingApplications = accompanyStatusRepository.findByAccompanyIdAndStatus(accompanyId, ApplicationStatus.PENDING);
+    public List<UserResponse> getApplicantsByAccompanyId(Long accompanyId) {
+        List<AccompanyStatus> pendingApplications = accompanyStatusRepository.findByAccompanyIdAndStatusWithUserAndTags(accompanyId, ApplicationStatus.PENDING);
 
         return pendingApplications.stream()
                 .map(AccompanyStatus::getUser)
+                .map(UserResponse::new)
                 .collect(Collectors.toList());
     }
 
     /**
      * 동행 참가자 목록 조회 (ACCEPTED 상태 + 호스트)
      */
-    public List<User> getParticipantsByAccompanyId(Long accompanyId) {
+    public List<UserResponse> getParticipantsByAccompanyId(Long accompanyId) {
         Optional<Accompany> accompanyOpt = accompanyRepository.findByIdWithDetails(accompanyId);
         if (accompanyOpt.isEmpty()) {
             return new ArrayList<>();
         }
 
         Accompany accompany = accompanyOpt.get();
-        List<User> participants = new ArrayList<>();
+        List<UserResponse> participants = new ArrayList<>();
 
-        // 호스트 추가 (getHost() 사용)
         if (accompany.getHost() != null) {
-            participants.add(accompany.getHost());
+            // Initialize host's tags before creating UserResponse
+            org.hibernate.Hibernate.initialize(accompany.getHost().getTags());
+            participants.add(new UserResponse(accompany.getHost()));
         }
 
-        // ACCEPTED 상태인 참가자들 추가
-        List<AccompanyStatus> acceptedApplications = accompanyStatusRepository.findByAccompanyIdAndStatus(accompanyId, ApplicationStatus.ACCEPTED);
+        // Use the method that fetches user and tags for accepted applications
+        List<AccompanyStatus> acceptedApplications = accompanyStatusRepository.findByAccompanyIdAndStatusWithUserAndTags(accompanyId, ApplicationStatus.ACCEPTED);
 
-        List<User> acceptedUsers = acceptedApplications.stream()
+        List<UserResponse> acceptedUsers = acceptedApplications.stream()
                 .map(AccompanyStatus::getUser)
+                .map(UserResponse::new)
                 .collect(Collectors.toList());
 
         participants.addAll(acceptedUsers);
