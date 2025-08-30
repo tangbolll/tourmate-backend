@@ -47,7 +47,7 @@ public class Accompany {
                ", tripStartDate=" + tripStartDate + 
                ", tripEndDate=" + tripEndDate + 
                ", intro='" + intro + "'" + 
-               ", likeCount=" + likeCount + 
+               ", likeCount=" + getLikeCount() + 
                ", status=" + status + 
                ", ageGroup=" + ageGroup + 
                ", imageUrls=" + imageUrls + 
@@ -74,7 +74,9 @@ public class Accompany {
     private LocalDate tripEndDate;
     private String intro;
     
-    private int likeCount = 0;
+    public int getLikeCount() {
+        return likes.size();
+    }
 
     public void incrementViews() {
         this.views++;

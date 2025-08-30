@@ -454,7 +454,6 @@ public class AccompanyService {
         boolean isLiked;
         if (existingLike.isPresent()) {
             accompanyLikeRepository.delete(existingLike.get());
-            accompany.setLikeCount(accompany.getLikeCount() - 1);
             isLiked = false;
         } else {
             AccompanyLike newLike = AccompanyLike.builder()
@@ -462,7 +461,6 @@ public class AccompanyService {
                     .accompany(accompany)
                     .build();
             accompanyLikeRepository.save(newLike);
-            accompany.setLikeCount(accompany.getLikeCount() + 1);
             isLiked = true;
         }
         accompanyRepository.save(accompany);
@@ -513,21 +511,25 @@ public class AccompanyService {
         return accompanyLikeRepository.existsByUserAndAccompany(user, accompany);
     }
 
-    public Map<Long, Boolean> getBatchLikeStatus(List<Long> accompanyIds, Long userId) {
-        Map<Long, Boolean> likedStatuses = new HashMap<>();
+    public Map<Long, BatchLikeStatus> getBatchLikeStatus(List<Long> accompanyIds, Long userId) {
+        Map<Long, BatchLikeStatus> likedStatuses = new HashMap<>();
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        // Fetch all likes for the user and the given accompanies in one query
+        List<Accompany> accompanies = accompanyRepository.findAllById(accompanyIds);
+        Map<Long, Accompany> accompanyMap = accompanies.stream().collect(Collectors.toMap(Accompany::getId, accompany -> accompany));
+
         List<AccompanyLike> likedAccompanyLikes = accompanyLikeRepository.findByUserAndAccompany_IdIn(user, accompanyIds);
         Set<Long> likedAccompanyIds = likedAccompanyLikes.stream()
                 .map(like -> like.getAccompany().getId())
                 .collect(Collectors.toSet());
 
         for (Long accompanyId : accompanyIds) {
-            // Check if the accompany is liked by the user
             boolean isLiked = likedAccompanyIds.contains(accompanyId);
-            likedStatuses.put(accompanyId, isLiked);
+            Accompany accompany = accompanyMap.get(accompanyId);
+            if (accompany != null) {
+                likedStatuses.put(accompanyId, new BatchLikeStatus(isLiked, accompany.getLikeCount()));
+            }
         }
         return likedStatuses;
     }

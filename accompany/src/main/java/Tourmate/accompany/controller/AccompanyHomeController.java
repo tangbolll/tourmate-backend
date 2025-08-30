@@ -202,9 +202,9 @@ public class AccompanyHomeController {
     }
 
     @PostMapping("/likes/batch")
-    public ResponseEntity<BatchLikeStatusResponse> getBatchLikeStatus(@RequestBody BatchLikeStatusRequest request) {
-        Map<Long, Boolean> likedStatuses = accompanyService.getBatchLikeStatus(request.getAccompanyIds(), request.getUserId());
-        return ResponseEntity.ok(new BatchLikeStatusResponse(likedStatuses));
+    public ResponseEntity<Map<Long, BatchLikeStatus>> getBatchLikeStatus(@RequestBody BatchLikeStatusRequest request) {
+        Map<Long, BatchLikeStatus> likedStatuses = accompanyService.getBatchLikeStatus(request.getAccompanyIds(), request.getUserId());
+        return ResponseEntity.ok(likedStatuses);
     }
 
     // 댓글 작성

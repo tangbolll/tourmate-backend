@@ -104,7 +104,7 @@ public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
             "FROM Accompany a")
     List<AccompanySummaryDto> findAllSummaryDetails();
 
-    @Query("SELECT a.id, a.location, a.title, a.gender, a.maxRecruit, a.meetPlace, a.postDate, a.updateDate, a.views, a.recStartDate, a.recEndDate, a.tripStartDate, a.tripEndDate, a.intro, a.likeCount, a.status, a.ageGroup, a.imageUrls, a.category, a.tag, a.host, a.participants, a.applicants FROM Accompany a WHERE a.id IN :ids")
+    @Query("SELECT a FROM Accompany a WHERE a.id IN :ids")
     List<Accompany> findAllByIdWithImageUrlsOnly(@Param("ids") Collection<Long> ids);
 
 }
