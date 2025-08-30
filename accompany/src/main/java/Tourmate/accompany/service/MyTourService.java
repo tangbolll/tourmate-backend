@@ -321,77 +321,68 @@ public class MyTourService {
 
     // Region 목록을 업데이트하는 별도의 헬퍼 메소드
     private void updateRegions(MyTour myTour, List<MyTourCreatedRequest.RegionDTO> regionDTOs) {
-        // 기존 Region 목록을 쉽게 찾기 위해 Map으로 변환 (Key: areaCode, Value: Region 엔티티)
-        Map<Long, Region> existingRegionsMap = myTour.getRegions().stream()
-                .collect(Collectors.toMap(Region::getAreaCode, region -> region));
+        // 1. 기존 Region 목록을 모두 지웁니다.
+        // orphanRemoval = true 설정 덕분에 DB에서도 관련 Region들이 삭제됩니다.
+        myTour.getRegions().clear();
 
-        // DTO에 있는 새로운 Region 코드 목록
-        Set<Long> newRegionAreaCodes = regionDTOs.stream()
-                .map(MyTourCreatedRequest.RegionDTO::getAreaCode)
-                .collect(Collectors.toSet());
+        // 2. DTO에 있는 새로운 Region 목록을 다시 추가합니다.
+        if (regionDTOs != null) {
+            for (MyTourCreatedRequest.RegionDTO regionDTO : regionDTOs) {
+                // 새로운 Region 엔티티를 생성합니다.
+                Region newRegion = new Region();
+                newRegion.setAreaCode(regionDTO.getAreaCode());
+                newRegion.setAreaName(regionDTO.getAreaName());
+                newRegion.setTour(myTour); // 부모-자식 관계 설정
 
-        // 4. 삭제할 Region 찾기: 기존 목록에는 있지만 새 목록에는 없는 Region을 제거
-        List<Region> regionsToRemove = new ArrayList<>();
-        for (Region existingRegion : myTour.getRegions()) {
-            if (!newRegionAreaCodes.contains(existingRegion.getAreaCode())) {
-                regionsToRemove.add(existingRegion);
+                // 해당 Region의 Sigungu 목록도 동일한 방식으로 업데이트합니다.
+                // (updateSigungus 또한 "전체 삭제 후 새로 추가" 방식으로 구현하는 것이 가장 좋습니다.)
+                updateSigungus(newRegion, regionDTO.getSigungu());
+
+                // 부모의 컬렉션에 새로 만든 Region을 추가합니다.
+                myTour.getRegions().add(newRegion);
             }
-        }
-        myTour.getRegions().removeAll(regionsToRemove); // orphanRemoval=true에 의해 DB에서도 삭제됨
-
-        // 5. 추가하거나 업데이트할 Region 처리
-        for (MyTourCreatedRequest.RegionDTO regionDTO : regionDTOs) {
-            Region region = existingRegionsMap.get(regionDTO.getAreaCode());
-
-            if (region == null) {
-                // 새로운 Region인 경우: 새로 만들어서 MyTour에 추가
-                region = new Region();
-                region.setAreaCode(regionDTO.getAreaCode());
-                region.setTour(myTour);
-                myTour.getRegions().add(region);
-            }
-            // Region 이름 업데이트
-            region.setAreaName(regionDTO.getAreaName());
-
-            // 해당 Region의 Sigungu 목록도 동일한 방식으로 업데이트
-            updateSigungus(region, regionDTO.getSigungu());
         }
     }
 
     // Sigungu 목록을 업데이트하는 별도의 헬퍼 메소드
     private void updateSigungus(Region region, List<MyTourCreatedRequest.RegionDTO.SigunguDTO> sigunguDTOs) {
+        // 1. 기존 Sigungu 목록을 Map으로 변환 (Key: Sigungu의 code)
+        //    null인 code 값을 가진 엔티티는 필터링하여 에러 방지
         Map<Long, Sigungu> existingSigunguMap = region.getSigunguList().stream()
-                .collect(Collectors.toMap(Sigungu::getCode, sigungu -> sigungu));
+                .filter(s -> s.getCode() != null)
+                .collect(Collectors.toMap(Sigungu::getCode, sigungu -> sigungu, (s1, s2) -> s1)); // 중복 키 발생 시 기존 값 유지
 
+        // DTO가 null이면 모든 자식 Sigungu를 삭제
+        if (sigunguDTOs == null) {
+            region.getSigunguList().clear();
+            return;
+        }
+
+        // 2. 새로운 Sigungu 코드 목록
         Set<Long> newSigunguCodes = sigunguDTOs.stream()
                 .map(MyTourCreatedRequest.RegionDTO.SigunguDTO::getKey)
                 .collect(Collectors.toSet());
 
-        // 삭제할 Sigungu 찾기
-        List<Sigungu> sigungusToRemove = new ArrayList<>();
-        for (Sigungu existingSigungu : region.getSigunguList()) {
-            if (!newSigunguCodes.contains(existingSigungu.getCode())) {
-                sigungusToRemove.add(existingSigungu);
-            }
-        }
-        region.getSigunguList().removeAll(sigungusToRemove);
+        // 3. 삭제할 Sigungu 찾기 (Iterator를 사용하여 안전하게 삭제)
+        region.getSigunguList().removeIf(
+                existingSigungu -> existingSigungu.getCode() != null && !newSigunguCodes.contains(existingSigungu.getCode())
+        );
 
-        // 추가하거나 업데이트할 Sigungu 처리
+        // 4. 추가하거나 업데이트할 Sigungu 처리
         for (MyTourCreatedRequest.RegionDTO.SigunguDTO sggDTO : sigunguDTOs) {
             Sigungu sigungu = existingSigunguMap.get(sggDTO.getKey());
 
             if (sigungu == null) {
-                // 새로운 Sigungu
+                // 새로운 Sigungu인 경우
                 sigungu = new Sigungu();
                 sigungu.setCode(sggDTO.getKey());
-                sigungu.setRegion(region);
+                sigungu.setRegion(region); // 부모-자식 관계 설정
                 region.getSigunguList().add(sigungu);
             }
-            // Sigungu 이름 업데이트
+            // Sigungu 이름은 항상 최신 정보로 업데이트
             sigungu.setName(sggDTO.getName());
         }
     }
-
 
 
     //여행 스케줄 삭제
