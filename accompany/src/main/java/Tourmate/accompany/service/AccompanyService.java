@@ -94,13 +94,23 @@ public class AccompanyService {
     // `getAllAccompanySummaries()` 메서드
     @Transactional(readOnly = true)
     public List<AccompanySummaryDto> getAllAccompanySummaries() {
-        // ✨ JPA Repository에서 DTO를 한 번에 가져오는 쿼리를 사용
-        List<AccompanySummaryDto> summaries = accompanyRepository.findAllSummaryDetails();
+        LocalDate today = LocalDate.now();
+        List<Accompany> accompanies = accompanyRepository.findAll(); // Fetch all Accompany entities
 
-        // 이전에 복잡했던 로직(findAllByIdWithImageUrlsOnly 호출, detach 등)은 모두 제거합니다.
-        // DTO를 생성하는 JPQL 쿼리에서 이미 mainImageUrl을 포함했기 때문입니다.
-
-        return summaries;
+        return accompanies.stream()
+                .filter(accompany -> accompany.getRecEndDate() != null && !accompany.getRecEndDate().isBefore(today)) // Filter by recEndDate
+                .filter(accompany -> accompany.getStatus() == Accompany.AccompanyStatus.RECRUITING) // Filter by status
+                .map(accompany -> new AccompanySummaryDto(
+                        accompany.getId(),
+                        accompany.getTitle(),
+                        accompany.getLocation(),
+                        accompany.getMainImageUrl(),
+                        accompany.getTripStartDate(),
+                        accompany.getTripEndDate(),
+                        accompany.getParticipants().size(), // Assuming getParticipants() returns a collection
+                        accompany.getMaxRecruit()
+                ))
+                .collect(Collectors.toList());
     }
 
     public Accompany save(Accompany accompany){

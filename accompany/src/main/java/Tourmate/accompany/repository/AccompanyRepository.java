@@ -98,12 +98,6 @@ public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
     @Query("SELECT new Tourmate.accompany.dto.AccompanyMinimalDto(a.id, a.title, a.location, '') FROM Accompany a")
     List<Tourmate.accompany.dto.AccompanyMinimalDto> findAllMinimalSummaries();
 
-    @Query("SELECT new Tourmate.accompany.dto.AccompanySummaryDto(" +
-            "a.id, a.title, a.location, a.mainImageUrl, a.tripStartDate, a.tripEndDate, " +
-            "CAST(SIZE(a.participants) AS long), a.maxRecruit) " +
-            "FROM Accompany a")
-    List<AccompanySummaryDto> findAllSummaryDetails();
-
     @Query("SELECT a FROM Accompany a WHERE a.id IN :ids")
     List<Accompany> findAllByIdWithImageUrlsOnly(@Param("ids") Collection<Long> ids);
 
