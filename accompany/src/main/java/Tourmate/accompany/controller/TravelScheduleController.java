@@ -29,12 +29,14 @@ public class TravelScheduleController {
         return travelScheduleService.getAllSchedules(travelId);
     }
 
-    //여행스케줄 생성
+    // 여행 스케줄 생성
     @PostMapping("/create")
-    public TravelSchedule createTravelSchedule(@RequestBody ScheduleCreateRequest request) {
-        TravelSchedule newTravelSchedule = travelScheduleService.createSchedule(request);
-        return newTravelSchedule;
+    public ResponseEntity<MyTourDetailResponse> createTravelSchedule(@RequestBody ScheduleCreateRequest request) {
+        // 스케줄 생성 + 해당 여행 전체 정보 반환
+        MyTourDetailResponse response = travelScheduleService.createScheduleAndReturnTour(request);
+        return ResponseEntity.ok(response);
     }
+
 
     //여행스케줄 상세
     @GetMapping("/{id}")

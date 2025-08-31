@@ -1,6 +1,7 @@
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.MyTour;
+import Tourmate.accompany.dto.CompanionResponseDto;
 import Tourmate.accompany.dto.MyTourCreatedRequest;
 import Tourmate.accompany.dto.MyTourDetailResponse;
 import Tourmate.accompany.service.MyTourService;
@@ -34,7 +35,7 @@ public class MyTourController {
 
     @GetMapping("/tourInfo/{areaCode}")
     public String TourInfo(@PathVariable Long areaCode,
-                               @RequestParam(required = false) Long sigunguCode) {
+                           @RequestParam(required = false) Long sigunguCode) {
         return myTourService.getTourInfoByArea(areaCode, sigunguCode);
     }
 
@@ -84,6 +85,7 @@ public class MyTourController {
         myTourService.deleteTour(id);
     }
 
+
     //동반자 추가
     @PostMapping("/{id}/companion")
     public void addCompanion(@PathVariable Long id, @RequestParam Long userId) {
@@ -103,4 +105,3 @@ public class MyTourController {
     }
 
 }
-

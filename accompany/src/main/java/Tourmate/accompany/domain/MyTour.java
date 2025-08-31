@@ -14,6 +14,8 @@ import java.util.List;
 @Getter
 @Setter
 public class MyTour {
+
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -40,7 +42,12 @@ public class MyTour {
     @JsonIgnore
     private User owner;
 
-    @ManyToMany(mappedBy = "myTourParticipant")
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+            name = "mytour_participants",      // 중간에 생성될 조인 테이블 이름
+            joinColumns = @JoinColumn(name = "mytour_id"),     // MyTour를 참조하는 외래키
+            inverseJoinColumns = @JoinColumn(name = "user_id") // User를 참조하는 외래키
+    )
     private List<User> participants = new ArrayList<>();
 
     @Column(nullable = false)
@@ -51,5 +58,6 @@ public class MyTour {
     private List<Region> regions = new ArrayList<>();
 
     @Version
-    private Long version;
+    @Column(nullable = false) // 데이터베이스에도 null이 들어가지 않도록 제약조건을 거는 것이 좋습니다.
+    private Long version = 0L; // ✅ 이 부분이 핵심! 초기값을 0으로 설정합니다.
 }

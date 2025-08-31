@@ -5,6 +5,7 @@ import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.UserDto;
 import Tourmate.accompany.dto.UserProfileUpdateRequest; // Import UserProfileUpdateRequest
 import Tourmate.accompany.dto.ChatRoomResponse;
+import Tourmate.accompany.dto.CompanionResponseDto;
 import Tourmate.accompany.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.hibernate.Hibernate;
@@ -78,6 +79,17 @@ public class UserService {
         Hibernate.initialize(user.getPreference()); // Add this line
         Hibernate.initialize(user.getFavoriteTourId()); // Add this line
         return userRepository.save(user);
+    }
+
+    // 유저 닉네임 검색
+    public List<CompanionResponseDto> searchUsersByNickname(String nickname) {
+        if (nickname == null || nickname.trim().isEmpty()) {
+            return Collections.emptyList(); // 검색어가 없으면 빈 리스트 반환
+        }
+
+        return userRepository.findByNicknameContaining(nickname).stream()
+                .map(CompanionResponseDto::new)
+                .collect(Collectors.toList());
     }
 
     // ✅ DTO를 반환하는 메서드 (Controller에서 사용)

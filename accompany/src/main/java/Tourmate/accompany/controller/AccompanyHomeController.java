@@ -12,6 +12,7 @@ import Tourmate.accompany.service.TravelScheduleService;
 import Tourmate.accompany.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -40,7 +41,7 @@ public class AccompanyHomeController {
     private final PostcardService postcardService;
 
     // 생성자
-    public AccompanyHomeController(AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService, CommentService commentService, MyTourService myTourService, TravelScheduleService travelScheduleService, PostcardService postcardService) {
+    public AccompanyHomeController(@Lazy AccompanyService accompanyService, ChatRoomService chatRoomService, ChatMessageService chatMessageService, UserService userService, CommentService commentService, MyTourService myTourService, TravelScheduleService travelScheduleService, PostcardService postcardService) {
         this.accompanyService = accompanyService;
         this.userService = userService;
         this.commentService = commentService;
@@ -77,8 +78,8 @@ public class AccompanyHomeController {
     }
 
     @GetMapping("/postcards/{postcardId}")
-    public PostcardResponse getPostcard(@PathVariable Long postcardId) {
-        return postcardService.getPostcard(postcardId);
+    public PostcardPublicResponse getPostcard(@PathVariable Long postcardId) {
+        return postcardService.getPostcardById(postcardId);
     }
 
     @PostMapping("/postcards/{postcardId}/report")
@@ -167,7 +168,7 @@ public class AccompanyHomeController {
 
         try {
 
-            
+
             // 수정된 서비스 메서드 호출: request와 images를 모두 전달
             Accompany newAccompany = accompanyService.createAccompany(request, images);
 

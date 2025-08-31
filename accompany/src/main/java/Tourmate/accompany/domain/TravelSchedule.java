@@ -1,6 +1,7 @@
 package Tourmate.accompany.domain;
 
 import Tourmate.accompany.dto.ScheduleCreateRequest;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -31,8 +32,9 @@ public class TravelSchedule {
     @Column(length = 1000)
     private String memo;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "travel_id")
+    @JsonBackReference
     private MyTour travel;
     private String tip;
 
