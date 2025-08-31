@@ -706,18 +706,35 @@ public class AccompanyService {
                 .collect(Collectors.toList());
     }
 
-    @Transactional(readOnly = true)
-    public List<AccompanyDetailResponse> getLikedAccompanies(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+@Transactional(readOnly = true)
+public List<AccompanyDetailResponse> getLikedAccompanies(Long userId, String sortKey) {
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        List<AccompanyLike> likedAccompanyLikes = accompanyLikeRepository.findByUserWithAccompanyDetails(user);
-        
-        return likedAccompanyLikes.stream()
-                .map(AccompanyLike::getAccompany)
-                .map(AccompanyDetailResponse::new)
-                .collect(Collectors.toList());
+    List<AccompanyLike> likedAccompanyLikes;
+    
+    // 정렬 키에 따라 다른 Repository 메서드 호출
+    switch (sortKey) {
+        case "closestRecruitment":
+            // 모집마감 임박순 (rec_end_date 오름차순)
+            likedAccompanyLikes = accompanyLikeRepository.findByUserOrderByRecEndDate(user);
+            break;
+        case "closestTrip":
+            // 여행일 빠른순 (trip_start_date 오름차순)
+            likedAccompanyLikes = accompanyLikeRepository.findByUserOrderByTripStartDate(user);
+            break;
+        case "saved":
+        default:
+            // 찜한 동행순 (ID 역순 = 최신 좋아요 순)
+            likedAccompanyLikes = accompanyLikeRepository.findByUserOrderBySaved(user);
+            break;
     }
+    
+    return likedAccompanyLikes.stream()
+            .map(AccompanyLike::getAccompany)
+            .map(AccompanyDetailResponse::new)
+            .collect(Collectors.toList());
+}
 
 
 public List<AccompanyDetailResponse> findCompletedAccompanies(Long userId) {

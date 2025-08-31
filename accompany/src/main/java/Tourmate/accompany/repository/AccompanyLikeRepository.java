@@ -19,14 +19,50 @@ public interface AccompanyLikeRepository extends JpaRepository<AccompanyLike, Lo
     List<AccompanyLike> findByUser(User user);
     List<AccompanyLike> findByUserAndAccompany_IdIn(User user, List<Long> accompanyIds);
     
-    // LazyInitializationException 해결을 위한 JOIN FETCH 메서드 추가
+    // 찜한 동행순 (ID 순 = 오래된 좋아요 순)
     @Query("SELECT DISTINCT al FROM AccompanyLike al " +
-       "JOIN FETCH al.accompany a " +
-       "LEFT JOIN FETCH a.ageGroup " +
-       "LEFT JOIN FETCH a.category " +
-       "LEFT JOIN FETCH a.tag " +
-       "LEFT JOIN FETCH a.host " +
-       "LEFT JOIN FETCH a.imageUrls " +    
-       "WHERE al.user = :user")
+           "JOIN FETCH al.accompany a " +
+           "LEFT JOIN FETCH a.ageGroup " +
+           "LEFT JOIN FETCH a.category " +
+           "LEFT JOIN FETCH a.tag " +
+           "LEFT JOIN FETCH a.host " +
+           "LEFT JOIN FETCH a.imageUrls " +
+           "WHERE al.user = :user " +
+           "ORDER BY al.id ASC")
+    List<AccompanyLike> findByUserOrderBySaved(@Param("user") User user);
+    
+    // 모집마감 임박순 (rec_end_date 오름차순, NULL 값은 마지막에)
+    @Query("SELECT DISTINCT al FROM AccompanyLike al " +
+           "JOIN FETCH al.accompany a " +
+           "LEFT JOIN FETCH a.ageGroup " +
+           "LEFT JOIN FETCH a.category " +
+           "LEFT JOIN FETCH a.tag " +
+           "LEFT JOIN FETCH a.host " +
+           "LEFT JOIN FETCH a.imageUrls " +
+           "WHERE al.user = :user " +
+           "ORDER BY a.recEndDate ASC NULLS LAST")
+    List<AccompanyLike> findByUserOrderByRecEndDate(@Param("user") User user);
+    
+    // 여행일 빠른순 (trip_start_date 오름차순, NULL 값은 마지막에)
+    @Query("SELECT DISTINCT al FROM AccompanyLike al " +
+           "JOIN FETCH al.accompany a " +
+           "LEFT JOIN FETCH a.ageGroup " +
+           "LEFT JOIN FETCH a.category " +
+           "LEFT JOIN FETCH a.tag " +
+           "LEFT JOIN FETCH a.host " +
+           "LEFT JOIN FETCH a.imageUrls " +
+           "WHERE al.user = :user " +
+           "ORDER BY a.tripStartDate ASC NULLS LAST")
+    List<AccompanyLike> findByUserOrderByTripStartDate(@Param("user") User user);
+    
+    // 기존 메서드는 유지 (호환성)
+    @Query("SELECT DISTINCT al FROM AccompanyLike al " +
+           "JOIN FETCH al.accompany a " +
+           "LEFT JOIN FETCH a.ageGroup " +
+           "LEFT JOIN FETCH a.category " +
+           "LEFT JOIN FETCH a.tag " +
+           "LEFT JOIN FETCH a.host " +
+           "LEFT JOIN FETCH a.imageUrls " +    
+           "WHERE al.user = :user")
     List<AccompanyLike> findByUserWithAccompanyDetails(@Param("user") User user);
 }

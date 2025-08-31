@@ -230,8 +230,10 @@ public class AccompanyHomeController {
     }
 
     @GetMapping("/liked")
-    public List<AccompanyDetailResponse> getLikedAccompanies(@RequestParam Long userId) {
-        return accompanyService.getLikedAccompanies(userId);
+    public List<AccompanyDetailResponse> getLikedAccompanies(
+            @RequestParam Long userId,
+            @RequestParam(defaultValue = "saved") String sortKey) {
+        return accompanyService.getLikedAccompanies(userId, sortKey);
     }
 
     // 동행 신청
