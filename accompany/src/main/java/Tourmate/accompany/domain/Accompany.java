@@ -94,7 +94,7 @@ public class Accompany {
         joinColumns = @JoinColumn(name = "accompany_id")
     )
     @Column(name = "image_urls") 
-    private Set<String> imageUrls = new HashSet<>();
+    private List<String> imageUrls = new ArrayList<>();
     private String mainImageUrl;
 
     @ElementCollection

@@ -37,7 +37,7 @@ public interface AccompanyRepository extends JpaRepository<Accompany,Long> {
     List<Accompany> findAllWithDetails();
 
     // imageUrls만 포함한 조회 메서드 추가
-    @Query("SELECT a FROM Accompany a " +
+                        @Query("SELECT DISTINCT a FROM Accompany a " +
            "JOIN FETCH a.host " +
            "LEFT JOIN FETCH a.imageUrls " +
            "LEFT JOIN FETCH a.ageGroup " +

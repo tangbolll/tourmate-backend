@@ -219,10 +219,14 @@ public class AccompanyService {
     public Optional<AccompanyDetailResponse> getAccompanyById(Long postId) {
         return accompanyRepository.findByIdWithImageUrls(postId)
                 .map(accompany -> {
-                    // 이미지 로그
-                    System.out.println("Image URLs size: " + (accompany.getImageUrls() != null ? accompany.getImageUrls().size() : "null"));
+                    // De-duplicate imageUrls using LinkedHashSet to preserve order
+                    List<String> distinctImageUrls = new ArrayList<>(new LinkedHashSet<>(accompany.getImageUrls()));
+                    accompany.setImageUrls(distinctImageUrls); // Update the entity's list with distinct URLs
+
+                    // 이미지 로그 (now should show distinct URLs)
+                    System.out.println("Image URLs size (after de-duplication): " + (accompany.getImageUrls() != null ? accompany.getImageUrls().size() : "null"));
                     if (accompany.getImageUrls() != null) {
-                        accompany.getImageUrls().forEach(url -> System.out.println("Image URL: " + url));
+                        accompany.getImageUrls().forEach(url -> System.out.println("Image URL (after de-duplication): " + url));
                     }
 
                     // 조회수 증가
@@ -258,8 +262,8 @@ public class AccompanyService {
     /**
      * S3에 이미지 업로드 (S3Template 사용)
      */
-    private Set<String> saveImagesToS3(List<MultipartFile> images) {
-        Set<String> imageUrls = new HashSet<>();
+    private List<String> saveImagesToS3(List<MultipartFile> images) {
+        List<String> imageUrls = new ArrayList<>();
 
         if (images == null || images.isEmpty()) {
             return imageUrls;
@@ -284,7 +288,6 @@ public class AccompanyService {
                 throw new RuntimeException("S3 이미지 업로드 실패: " + e.getMessage(), e);
             }
         }
-
         return imageUrls;
     }
 
@@ -355,15 +358,25 @@ public class AccompanyService {
     accompany.setIntro(request.getIntro());
 
     // 이미지 처리 (S3 업로드)
-    Set<String> imageUrls = saveImagesToS3(images); // <-- 수정된 부분
-    accompany.setImageUrls(imageUrls);
-
-    // ✨ mainImageUrl 설정 로직 추가
-    if (imageUrls != null && !imageUrls.isEmpty()) {
-        accompany.setMainImageUrl(imageUrls.iterator().next());
-    } else {
-        accompany.setMainImageUrl(null); // 이미지가 없는 경우 null로 설정
+    List<String> uploadedImageUrls = saveImagesToS3(images); // Now returns List
+    
+    // mainImageUrl 설정 로직 추가
+    String mainImageUrl = null;
+    if (uploadedImageUrls != null && !uploadedImageUrls.isEmpty()) {
+        if (request.getMainImageIndex() != null && 
+            request.getMainImageIndex() >= 0 && 
+            request.getMainImageIndex() < uploadedImageUrls.size()) {
+            // Use the specified mainImageIndex
+            mainImageUrl = uploadedImageUrls.get(request.getMainImageIndex());
+        } else {
+            // Default to the first image if index is not provided or invalid
+            mainImageUrl = uploadedImageUrls.get(0);
+        }
     }
+    accompany.setMainImageUrl(mainImageUrl);
+
+    // Set all image URLs (convert List to Set for the entity)
+    accompany.setImageUrls(uploadedImageUrls);
     accompany.setGender(request.getGender());
     accompany.setAgeGroup(request.getAgeGroup());
     accompany.setCategory(request.getCategory());
@@ -406,7 +419,7 @@ public class AccompanyService {
                 }
             }
             
-            Set<String> newImageUrls = saveImagesToS3(newImages);
+            List<String> newImageUrls = saveImagesToS3(newImages);
             existing.setImageUrls(newImageUrls);
         }
 
@@ -417,6 +430,7 @@ public class AccompanyService {
         existing.setRecStartDate(updated.getRecStartDate());
         existing.setRecEndDate(updated.getRecEndDate());
         existing.setIntro(updated.getIntro());
+        // existing.setImageUrls(updated.getImageUrls()); // This line is redundant if newImages are processed
         existing.setGender(updated.getGender());
         existing.setAgeGroup(updated.getAgeGroup());
         existing.setCategory(updated.getCategory());

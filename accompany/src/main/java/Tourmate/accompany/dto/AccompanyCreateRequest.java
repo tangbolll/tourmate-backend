@@ -29,6 +29,7 @@ public class AccompanyCreateRequest {
     private LocalDate recEndDate;
 
     private String intro;
+    private Integer mainImageIndex; // Added this line
     
     @JsonIgnore
     private List<MultipartFile> images;

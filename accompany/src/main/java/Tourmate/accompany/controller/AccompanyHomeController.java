@@ -11,6 +11,8 @@ import Tourmate.accompany.service.PostcardService;
 import Tourmate.accompany.service.TravelScheduleService;
 import Tourmate.accompany.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import org.springframework.context.annotation.Lazy;
 import org.springframework.data.domain.Page;
@@ -163,11 +165,13 @@ public class AccompanyHomeController {
 
     @PostMapping(value = "/create")
     public ResponseEntity<?> createAccompany(
-        @RequestPart(value = "request") AccompanyCreateRequest request,
-        @RequestPart(value = "images", required = false) List<MultipartFile> images) { // <--- 이 부분 추가
+        @RequestPart(value = "request") String requestJson, // Changed type to String
+        @RequestPart(value = "images", required = false) List<MultipartFile> images) {
 
         try {
-
+            ObjectMapper objectMapper = new ObjectMapper();
+            objectMapper.registerModule(new JavaTimeModule()); // Register JavaTimeModule
+            AccompanyCreateRequest request = objectMapper.readValue(requestJson, AccompanyCreateRequest.class); // Manual deserialization
 
             // 수정된 서비스 메서드 호출: request와 images를 모두 전달
             Accompany newAccompany = accompanyService.createAccompany(request, images);
