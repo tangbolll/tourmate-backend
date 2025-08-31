@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import io.awspring.cloud.s3.S3Template;
 
@@ -704,11 +706,13 @@ public class AccompanyService {
                 .collect(Collectors.toList());
     }
 
-
+    @Transactional(readOnly = true)
     public List<AccompanyDetailResponse> getLikedAccompanies(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        List<AccompanyLike> likedAccompanyLikes = accompanyLikeRepository.findByUser(user);
+
+        List<AccompanyLike> likedAccompanyLikes = accompanyLikeRepository.findByUserWithAccompanyDetails(user);
+        
         return likedAccompanyLikes.stream()
                 .map(AccompanyLike::getAccompany)
                 .map(AccompanyDetailResponse::new)
