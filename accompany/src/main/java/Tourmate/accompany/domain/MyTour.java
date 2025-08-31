@@ -50,9 +50,6 @@ public class MyTour {
     )
     private List<User> participants = new ArrayList<>();
 
-    @Column(nullable = false)
-    private Boolean isFavorite = false;
-
     // ✅ 시도 + 시군구 계층
     @OneToMany(mappedBy = "tour", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Region> regions = new ArrayList<>();
@@ -60,4 +57,21 @@ public class MyTour {
     @Version
     @Column(nullable = false) // 데이터베이스에도 null이 들어가지 않도록 제약조건을 거는 것이 좋습니다.
     private Long version = 0L; // ✅ 이 부분이 핵심! 초기값을 0으로 설정합니다.
+
+    //에러 수정
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        MyTour myTour = (MyTour) o;
+        // id가 null이 아닐 경우 id를 기준으로 비교
+        return id != null && id.equals(myTour.id);
+    }
+
+    @Override
+    public int hashCode() {
+        // 프록시 객체 문제 등을 피하기 위해 고정된 값을 반환하는 것이 안전할 수 있습니다.
+        return getClass().hashCode();
+    }
+
 }

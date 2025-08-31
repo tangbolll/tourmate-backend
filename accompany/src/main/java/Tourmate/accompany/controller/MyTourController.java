@@ -1,15 +1,18 @@
 package Tourmate.accompany.controller;
 
 import Tourmate.accompany.domain.MyTour;
-import Tourmate.accompany.dto.CompanionResponseDto;
-import Tourmate.accompany.dto.MyTourCreatedRequest;
-import Tourmate.accompany.dto.MyTourDetailResponse;
+import Tourmate.accompany.domain.User;
+import Tourmate.accompany.dto.*;
+import Tourmate.accompany.repository.MyTourRepository;
+import Tourmate.accompany.repository.UserRepository;
 import Tourmate.accompany.service.MyTourService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -17,6 +20,10 @@ import java.util.Optional;
 public class MyTourController {
     @Autowired
     private MyTourService myTourService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private MyTourRepository myTourRepository;
 
     //전체 지역 불러오기
     @GetMapping("/allArea")
@@ -52,10 +59,10 @@ public class MyTourController {
     }
 
 
-    // 여행 목록 조회
+    // 전체 내 여행 목록 조회
     @GetMapping("/list")
-    public ResponseEntity<List<MyTourDetailResponse>> getMyTours(@RequestParam Long userId) {
-        List<MyTourDetailResponse> tours = myTourService.getTourDetailsByUserId(userId);
+    public ResponseEntity<List<MyTourDetailDto>> getMyTours(@RequestParam Long userId) {
+        List<MyTourDetailDto> tours = myTourService.getTourDetailsByUserId(userId);
         return ResponseEntity.ok(tours);
     }
 
@@ -98,10 +105,12 @@ public class MyTourController {
         myTourService.deleteParticipants(id, userId);
     }
 
-    //즐겨찾기 등록, 삭제
+    // 즐겨찾기 토글 (추가/삭제)
     @PostMapping("/{tourId}/favorite")
-    public void toggleTourFavorite(@PathVariable Long tourId, @RequestParam Long userId) {
-        myTourService.toggleTourFavorite(userId, tourId);
+    public ResponseEntity<Map<String, Boolean>> toggleFavorite(@PathVariable Long tourId,
+                                                               @RequestParam Long userId) {
+        boolean isFavorite = myTourService.toggleTourFavorite(userId, tourId);
+        return ResponseEntity.ok(Collections.singletonMap("isFavorite", isFavorite));
     }
 
 }

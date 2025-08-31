@@ -52,5 +52,18 @@ public class TravelSchedule {
         this.memo = request.getMemo();
         this.tip = request.getTip();
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        TravelSchedule that = (TravelSchedule) o;
+        return this.id != null && this.id.equals(that.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(this.id);
+    }
 }
 

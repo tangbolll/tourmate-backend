@@ -18,5 +18,9 @@ public interface MyTourRepository extends JpaRepository<MyTour,Long> {
             "LEFT JOIN FETCH r.sigunguList " +
             "WHERE t.id = :id")
     Optional<MyTour> findByIdWithSchedules(@Param("id") Long id);
+
+    @Query("SELECT t FROM MyTour t WHERE t.owner = :user OR :user MEMBER OF t.participants")
+    List<MyTour> findToursByOwnerOrParticipant(@Param("user") User user);
+
 }
 

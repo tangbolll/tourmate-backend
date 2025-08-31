@@ -43,15 +43,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        // 동행, 댓글, 엽서 조회는 인증 없이 허용
-                        // .requestMatchers(HttpMethod.GET, "/api/accompany/AccompanyPost").permitAll()
-                        // .requestMatchers(HttpMethod.POST, "/api/accompany/likes/batch").permitAll()
-                        // .requestMatchers(HttpMethod.GET, "/api/accompany/*/comments").permitAll()
-                        // .requestMatchers(HttpMethod.GET, "/api/accompany/postcards/feed").permitAll()
-                        // .requestMatchers(HttpMethod.GET, "/api/accompany/postcards/*").permitAll()
+                        // myTour API 중 allArea는 인증 없이 허용
+                        .requestMatchers(HttpMethod.GET, "/api/myTour/allArea").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/myTour/areaByCode/{areaCode}").permitAll()
                         .requestMatchers("/api/accompany/**").permitAll()
-                        // 임시: 개발을 위해 인증 없이 문의 답변을 허용합니다.
-                        // 중요: 운영 환경에서는 .authenticated()로 변경하거나 역할로 제한하세요!
                         .requestMatchers("/api/inquiries/answer").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class);

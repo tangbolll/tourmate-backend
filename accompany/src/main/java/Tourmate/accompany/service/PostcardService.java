@@ -93,8 +93,7 @@ public class PostcardService {
 
         return new PostcardResponse(postcard);
     }
-    
-    // ⭐️ 오류를 해결하기 위해 Postcard를 PostcardResponse로 변환합니다.
+
     // 이 메서드는 AccompanyHomeController에서 호출됩니다.
     @Transactional(readOnly = true)
     public PostcardResponse getPostcard(Long postcardId) {

@@ -2,6 +2,7 @@ package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.*;
 import Tourmate.accompany.dto.*;
+import Tourmate.accompany.repository.MyTourFavoriteRepository;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
 import Tourmate.accompany.repository.UserRepository;
@@ -21,18 +22,26 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 @Service
 @Transactional
 public class MyTourService {
 
+    @PersistenceContext
+    private EntityManager em;
+
     private final UserRepository userRepository;
     private final MyTourRepository myTourRepository;
     private final TravelScheduleRepository travelScheduleRepository;
+    private final MyTourFavoriteRepository myTourFavoriteRepository;
 
-    public MyTourService(MyTourRepository myTourRepository, UserRepository userRepository, TravelScheduleRepository travelScheduleRepository) {
+    public MyTourService(MyTourRepository myTourRepository, UserRepository userRepository, TravelScheduleRepository travelScheduleRepository, MyTourFavoriteRepository myTourFavoriteRepository) {
         this.myTourRepository = myTourRepository;
         this.userRepository = userRepository;
         this.travelScheduleRepository = travelScheduleRepository;
+        this.myTourFavoriteRepository = myTourFavoriteRepository; // 주입
     }
 
     // 👈 RestTemplate을 멤버 변수로 선언하여 매번 생성하지 않고 재사용합니다.
@@ -149,29 +158,58 @@ public class MyTourService {
     }
 
 
-    //전체 내 여행 목록
+    // 전체 내 여행 목록
     @Transactional(readOnly = true)
-    public List<MyTourDetailResponse> getTourDetailsByUserId(Long userId) {
+    public List<MyTourDetailDto> getTourDetailsByUserId(Long userId) {
+        em.clear(); // DB에서 최신 상태를 강제로 다시 읽어오기 위해 영속성 컨텍스트를 비웁니다.
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
-        List<MyTour> tours = myTourRepository.findByOwner(user);
+
+        List<MyTour> tours = myTourRepository.findToursByOwnerOrParticipant(user);
+
+        // 유저가 즐겨찾기한 모든 여행 ID를 Set으로 조회하여 성능 개선 (List.contains -> Set.contains)
+        Set<Long> favoriteTourIds = myTourFavoriteRepository.findAllByUser(user)
+                .stream()
+                .map(fav -> fav.getTour().getId())
+                .collect(Collectors.toSet());
+
         return tours.stream()
-                .map(MyTourDetailResponse::new)
+                .map(tour -> new MyTourDetailDto(tour, favoriteTourIds.contains(tour.getId())))
                 .collect(Collectors.toList());
     }
 
-    //즐겨찾기 삭제, 추가 버튼
+    // 즐겨찾기 삭제/추가 버튼
     @Transactional
-    public void toggleTourFavorite(Long userId, Long tourId) {
+    public boolean toggleTourFavorite(Long userId, Long tourId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
         MyTour tour = myTourRepository.findById(tourId)
-                .orElseThrow(() -> new IllegalArgumentException("ID에 해당하는 여행이 없습니다: " + tourId));
+                .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다."));
 
-        if (!tour.getOwner().getUserId().equals(userId)) {
-            // AccessDeniedException 대신 다른 예외 사용
-            throw new IllegalStateException("이 여행을 수정할 권한이 없습니다.");
+        boolean isOwner = tour.getOwner().getUserId().equals(userId);
+        boolean isParticipant = tour.getParticipants().stream()
+                .anyMatch(u -> u.getUserId().equals(userId));
+
+        if (!isOwner && !isParticipant) {
+            throw new IllegalStateException("즐겨찾기할 권한이 없습니다.");
         }
-        tour.setIsFavorite(!tour.getIsFavorite());
+
+        Optional<MyTourFavorite> favorite = myTourFavoriteRepository.findByUserAndTourIds(userId, tourId);
+
+        if (favorite.isPresent()) {
+            myTourFavoriteRepository.delete(favorite.get());
+            myTourFavoriteRepository.flush(); // 변경사항을 즉시 DB에 반영하도록 강제
+            return false; // 즐겨찾기 해제됨
+        } else {
+            MyTourFavorite newFavorite = new MyTourFavorite(user, tour);
+            myTourFavoriteRepository.saveAndFlush(newFavorite); // 저장과 동시에 즉시 DB에 반영
+            return true; // 즐겨찾기 추가됨
+        }
     }
+
+
+
 
     //동반자 조회
     @Transactional(readOnly = true)
@@ -196,6 +234,7 @@ public class MyTourService {
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
 
         myTour.getParticipants().add(user);
+        myTourRepository.save(myTour);
     }
 
     //동반자 삭제
@@ -207,6 +246,7 @@ public class MyTourService {
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
 
         myTour.getParticipants().remove(user);
+        myTourRepository.save(myTour);
     }
 
     //여행 생성
@@ -257,13 +297,15 @@ public class MyTourService {
         // 여행에 소유자를 멤버로 추가
         myTour.getParticipants().add(owner);
 
+
         MyTour saved = myTourRepository.save(myTour);
 
         myTourRepository.flush();
 
         return new MyTourDetailResponse(saved);
     }
-    //여행 스케줄 조회
+
+    //여행 일정 상세 조회
     @Transactional(readOnly = true)
     public MyTourDetailResponse getTourDetail(Long id) {
         MyTour myTour = myTourRepository.findById(id)

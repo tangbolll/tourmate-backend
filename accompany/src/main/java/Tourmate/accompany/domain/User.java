@@ -31,7 +31,7 @@ public class User {
 
     private String phoneNumber;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @Size(max = 4)
     private List<String> tags;
 
@@ -107,6 +107,22 @@ public class User {
         this.chatRooms.add(chatRoom);
         chatRoom.getUsers().add(this);
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        User user = (User) o;
+        // userId가 null이 아닐 경우 userId를 기준으로 비교
+        return userId != null && userId.equals(user.userId);
+    }
+
+    @Override
+    public int hashCode() {
+        // userId를 기준으로 해시코드 생성
+        return getClass().hashCode();
+    }
+
 
     public User() {
         // 기본 생성자

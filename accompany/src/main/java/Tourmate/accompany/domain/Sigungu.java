@@ -20,4 +20,17 @@ public class Sigungu {
     @JoinColumn(name = "region_id")
     @JsonIgnore
     private Region region;
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Sigungu sigungu = (Sigungu) o;
+        return this.id != null && this.id.equals(sigungu.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return java.util.Objects.hash(this.id);
+    }
 }

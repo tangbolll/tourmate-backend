@@ -24,7 +24,6 @@ public class MyTourDetailResponse {
     private Integer nightCount;
     private Integer dayCount;
     private Long ownerId;
-    private Boolean isFavorite = false;
 
     private List<ScheduleDTO> schedules = new ArrayList<>();
     private List<RegionDTO> regions = new ArrayList<>(); // 계층 구조
@@ -40,7 +39,6 @@ public class MyTourDetailResponse {
         this.nightCount = myTour.getNightCount();
         this.dayCount = myTour.getDayCount();
         this.ownerId = myTour.getOwner().getUserId();
-        this.isFavorite = myTour.getIsFavorite();
 
         // TravelSchedule ID 리스트
         // TravelSchedule 객체를 ScheduleDTO 객체로 변환하여 리스트에 추가합니다.

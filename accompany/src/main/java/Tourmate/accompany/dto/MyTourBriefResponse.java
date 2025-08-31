@@ -13,6 +13,7 @@ public class MyTourBriefResponse {
     private LocalDate startDate;
     private LocalDate endDate;
 
+
     public MyTourBriefResponse(Long id, String title, LocalDate startDate, LocalDate endDate) {
         this.id = id;
         this.title = title;
