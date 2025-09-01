@@ -3,6 +3,8 @@ package Tourmate.accompany.service;
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.domain.PostcardFolder;
+import Tourmate.accompany.domain.PostcardScrap;
+import Tourmate.accompany.domain.PostcardLike;
 import Tourmate.accompany.domain.User;
 import Tourmate.accompany.dto.*;
 import Tourmate.accompany.repository.MyTourRepository;
@@ -11,23 +13,24 @@ import Tourmate.accompany.repository.PostcardRepository;
 import Tourmate.accompany.repository.UserRepository;
 import Tourmate.accompany.repository.PostcardScrapRepository;
 import Tourmate.accompany.repository.PostcardLikeRepository;
-import Tourmate.accompany.domain.PostcardScrap;
-import Tourmate.accompany.domain.PostcardLike;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import io.awspring.cloud.s3.S3Template;
+import org.springframework.beans.factory.annotation.Value;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 
 @Service
 @Transactional(readOnly = true)
@@ -39,22 +42,43 @@ public class PostcardService {
     private final UserRepository userRepository;
     private final PostcardScrapRepository postcardScrapRepository;
     private final PostcardLikeRepository postcardLikeRepository;
+    private final S3Template s3Template;
 
+    @Value("${spring.cloud.aws.s3.bucket}")
+    private String bucketName;
 
-    // 엽서 생성(기존 폴더에 추가)
+    @Value("${spring.cloud.aws.s3.url}")
+    private String s3Url;
+
+    // 엽서 생성(기존 폴더에 추가) - MultipartFile을 인자로 받도록 수정
     @Transactional
-    public PostcardResponse createPostcardInExistingFolder(String userEmail, Long folderId, PostcardCreateRequest request) {
+    public PostcardResponse createPostcardInExistingFolder(String userEmail, Long folderId, PostcardCreateRequest request, MultipartFile image) throws IOException {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."));
 
         PostcardFolder folder = postcardFolderRepository.findById(folderId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 폴더가 없습니다."));
 
+        // S3에 이미지를 업로드하고 URL을 생성
+        String imageUrl = null;
+        if (image != null && !image.isEmpty()) {
+            String originalFilename = image.getOriginalFilename();
+            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String uniqueFileName = UUID.randomUUID().toString() + fileExtension;
+            String s3Key = "postcards/" + uniqueFileName;
+            
+            // S3Template을 사용하여 업로드
+            s3Template.upload(bucketName, s3Key, image.getInputStream());
+            
+            // URL 생성
+            imageUrl = s3Url + s3Key;
+        }
+
         Postcard postcard = Postcard.createPostcard(
                 user,
                 folder,
                 request.getContent(),
-                request.getImageUrl(),
+                imageUrl,
                 request.getPostcardType()
         );
 
@@ -63,30 +87,43 @@ public class PostcardService {
         return new PostcardResponse(postcard);
     }
 
-
     public Page<PostcardSimpleResponse> getPostcardFeed(Pageable pageable) {
         Page<Postcard> postcards = postcardRepository.findAllByOrderByCreatedAtDesc(pageable);
         return postcards.map(PostcardSimpleResponse::new);
     }
 
-    // 엽서 생성(새 폴더에 추가), 엽서 폴더 생성
+    // 엽서 생성(새 폴더에 추가), 엽서 폴더 생성 - MultipartFile을 인자로 받도록 수정
     @Transactional
-    public PostcardResponse createPostcardWithNewFolder(String userEmail, PostcardFolderCreateRequest folderRequest, PostcardCreateRequest postcardRequest) {
+    public PostcardResponse createPostcardWithNewFolder(String userEmail, PostcardFolderCreateRequest folderRequest, PostcardCreateRequest postcardRequest, MultipartFile image) throws IOException {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."));
 
         PostcardFolder newFolder = PostcardFolder.createPostcardFolder(user, folderRequest.getTitle(), folderRequest.getStartDate(), folderRequest.getEndDate());
         postcardFolderRepository.save(newFolder);
 
+        // S3에 이미지를 업로드하고 URL을 생성
+        String imageUrl = null;
+        if (image != null && !image.isEmpty()) {
+            String originalFilename = image.getOriginalFilename();
+            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String uniqueFileName = UUID.randomUUID().toString() + fileExtension;
+            String s3Key = "postcards/" + uniqueFileName;
+            
+            // S3Template을 사용하여 업로드
+            s3Template.upload(bucketName, s3Key, image.getInputStream());
+            
+            // URL 생성
+            imageUrl = s3Url + s3Key;
+        }
+        
         // postcardType을 Enum으로 매핑
-        Long postcardType = postcardRequest.getPostcardType() != null ? postcardRequest.getPostcardType() : 1L; // 기본값 1L 지정
-        // PostcardImageType imageType = PostcardImageType.fromCode(postcardType); // 이 코드는 사용되지 않습니다.
+        Long postcardType = postcardRequest.getPostcardType() != null ? postcardRequest.getPostcardType() : 1L;
 
         Postcard postcard = Postcard.createPostcard(
                 user,
                 newFolder,
                 postcardRequest.getContent(),
-                postcardRequest.getImageUrl(),
+                imageUrl,
                 postcardType
         );
         postcardRepository.save(postcard);
@@ -110,6 +147,7 @@ public class PostcardService {
 
         return new PostcardPublicResponse(postcard);
     }
+    
     // publicResponse로 변환
     @Transactional(readOnly = true)
     public PostcardPublicResponse getPostcardPublicResponse(Long id) {
@@ -117,7 +155,6 @@ public class PostcardService {
                 .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
         return new PostcardPublicResponse(postcard);
     }
-
 
     // 엽서 불러오기 (폴더로)
     @Transactional
@@ -131,11 +168,29 @@ public class PostcardService {
                 .map(PostcardSimpleResponse::new)
                 .collect(Collectors.toList());
     }
-    // 엽서 수정
+    
+    // 엽서 수정 - MultipartFile을 인자로 받도록 수정
     @Transactional
-    public PostcardResponse updatePostcard(Long postcardId, PostcardUpdateRequest request) {
-        Postcard postcard = postcardRepository.findById(postcardId).orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
-        postcard.updatePostcard(request.getTitle(), request.getStartDate(), request.getEndDate(), request.getContent(), request.getImageUrl(), request.getPostcardType());
+    public PostcardResponse updatePostcard(Long postcardId, PostcardUpdateRequest request, MultipartFile image) throws IOException {
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
+        
+        // S3에 이미지를 업로드하고 URL을 생성
+        String newImageUrl = postcard.getImageUrl();
+        if (image != null && !image.isEmpty()) {
+            String originalFilename = image.getOriginalFilename();
+            String fileExtension = originalFilename.substring(originalFilename.lastIndexOf("."));
+            String uniqueFileName = UUID.randomUUID().toString() + fileExtension;
+            String s3Key = "postcards/" + uniqueFileName;
+            
+            // S3Template을 사용하여 업로드
+            s3Template.upload(bucketName, s3Key, image.getInputStream());
+            
+            // URL 생성
+            newImageUrl = s3Url + s3Key;
+        }
+        
+        postcard.updatePostcard(request.getTitle(), request.getStartDate(), request.getEndDate(), request.getContent(), newImageUrl, request.getPostcardType());
         return new PostcardResponse(postcard);
     }
 
@@ -164,7 +219,8 @@ public class PostcardService {
     // 엽서 삭제
     @Transactional
     public void deletePostcard(Long postcardId) {
-        Postcard postcard = postcardRepository.findById(postcardId).orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
         postcardRepository.delete(postcard);
     }
 
@@ -211,7 +267,6 @@ public class PostcardService {
         postcardFolderRepository.delete(folder);
     }
 
-
     @Transactional
     public void reportPostcard(Long postcardId, String reason) {
         Postcard postcard = postcardRepository.findById(postcardId)
@@ -242,23 +297,23 @@ public class PostcardService {
     @Transactional
     public void unscrapPostcard(Long userId, Long postcardId) {
         PostcardScrap postcardScrap = postcardScrapRepository.findByUser_UserIdAndPostcard_Id(userId, postcardId)
-                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다.")); // 여기 괄호가 빠져있었습니다.
+                .orElseThrow(() -> new IllegalStateException("스크랩하지 않은 엽서입니다."));
 
         postcardScrapRepository.delete(postcardScrap);
         postcardScrap.getPostcard().decrementScrapCount(); // 스크랩 수 감소
     }
 
     // 사용자가 스크랩한 엽서 목록 조회 - 정렬 옵션 추가
-        @Transactional(readOnly = true)
-        public List<PostcardSimpleResponse> getScrappedPostcards(Long userId) {
+    @Transactional(readOnly = true)
+    public List<PostcardSimpleResponse> getScrappedPostcards(Long userId) {
         List<PostcardScrap> scrappedPostcards = postcardScrapRepository.findByUser_UserIdOrderByCreatedAtDesc(userId);
         return scrappedPostcards.stream()
                 .map(PostcardSimpleResponse::new) // 새로운 생성자 사용
                 .collect(Collectors.toList());
-        }
+    }
 
-        @Transactional(readOnly = true)
-        public List<PostcardSimpleResponse> getScrappedPostcards(Long userId, String sortBy) {
+    @Transactional(readOnly = true)
+    public List<PostcardSimpleResponse> getScrappedPostcards(Long userId, String sortBy) {
         List<PostcardScrap> scrappedPostcards;
         
         if ("closestTrip".equals(sortBy)) {
@@ -272,7 +327,7 @@ public class PostcardService {
         return scrappedPostcards.stream()
                 .map(PostcardSimpleResponse::new)
                 .collect(Collectors.toList());
-        }
+    }
 
     // 사용자가 좋아요한 엽서 목록 조회
     @Transactional(readOnly = true)

@@ -1,13 +1,16 @@
 package Tourmate.accompany.controller;
 
-import Tourmate.accompany.domain.Postcard;
 import Tourmate.accompany.dto.*;
 import Tourmate.accompany.service.PostcardService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -16,39 +19,59 @@ import java.util.List;
 public class PostcardController {
 
     private final PostcardService postcardService;
+    private final ObjectMapper objectMapper;
 
     // TODO: 인증 정보에서 사용자 이메일 가져오기
     private String getCurrentUserEmail() {
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
-
-    // 기존 폴더에 엽서 생성
-    @PostMapping("/folders/{folderId}")
-    public ResponseEntity<PostcardResponse> createPostcardInExistingFolder(@PathVariable("folderId") Long folderId, @RequestBody PostcardCreateRequest request) {
+    
+    // 기존 폴더에 엽서 생성 - MultipartFile 지원 추가
+    @PostMapping(value = "/folders/{folderId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PostcardResponse> createPostcardInExistingFolder(
+            @PathVariable("folderId") Long folderId, 
+            @RequestPart("postcardData") String requestJson,
+            @RequestPart(value = "image", required = false) MultipartFile image) throws IOException {
+        
+        PostcardCreateRequest request = objectMapper.readValue(requestJson, PostcardCreateRequest.class);
+        
         String userEmail = getCurrentUserEmail();
-        PostcardResponse response = postcardService.createPostcardInExistingFolder(userEmail, folderId, request);
+        PostcardResponse response = postcardService.createPostcardInExistingFolder(userEmail, folderId, request, image);
         return ResponseEntity.ok(response);
     }
+    
+    // 새 폴더에 엽서 생성 - MultipartFile 지원 추가
+    @PostMapping(value = "/folders", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PostcardResponse> createPostcardWithNewFolder(
+            @RequestPart("folderData") String folderRequestJson,
+            @RequestPart("postcardData") String postcardRequestJson,
+            @RequestPart(value = "image", required = false) MultipartFile image) throws IOException {
+        
+        PostcardFolderCreateRequest folderRequest = objectMapper.readValue(folderRequestJson, PostcardFolderCreateRequest.class);
+        PostcardCreateRequest postcardRequest = objectMapper.readValue(postcardRequestJson, PostcardCreateRequest.class);
 
-    // 새 폴더에 엽서 생성
-    @PostMapping("/folders")
-    public ResponseEntity<PostcardResponse> createPostcardWithNewFolder(@RequestBody PostcardWithFolderCreateRequest request) {
         String userEmail = getCurrentUserEmail();
-        PostcardResponse response = postcardService.createPostcardWithNewFolder(userEmail, request.getFolder(), request.getPostcard());
+        PostcardResponse response = postcardService.createPostcardWithNewFolder(userEmail, folderRequest, postcardRequest, image);
         return ResponseEntity.ok(response);
     }
-
-    //엽서 불러오기 (폴더로)
+    
+    // 엽서 불러오기 (폴더로) - ⭐ 이 메서드를 다시 추가했습니다.
     @GetMapping("/folders/{folderId}/postcards")
     public ResponseEntity<List<PostcardSimpleResponse>> getPostcardsByFolder(@PathVariable("folderId") Long folderId) {
         List<PostcardSimpleResponse> response = postcardService.getPostcardsByFolder(folderId);
         return ResponseEntity.ok(response);
     }
+    
+    // 엽서 수정 - MultipartFile 지원 추가
+    @PutMapping(value = "/{postcardId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<PostcardResponse> updatePostcard(
+            @PathVariable("postcardId") Long postcardId, 
+            @RequestPart("postcardData") String requestJson,
+            @RequestPart(value = "image", required = false) MultipartFile image) throws IOException {
+        
+        PostcardUpdateRequest request = objectMapper.readValue(requestJson, PostcardUpdateRequest.class);
 
-    // 엽서 수정
-    @PutMapping("/{postcardId}")
-    public ResponseEntity<PostcardResponse> updatePostcard(@PathVariable("postcardId") Long postcardId, @RequestBody PostcardUpdateRequest request) {
-        PostcardResponse response = postcardService.updatePostcard(postcardId, request);
+        PostcardResponse response = postcardService.updatePostcard(postcardId, request, image);
         return ResponseEntity.ok(response);
     }
 
@@ -64,7 +87,6 @@ public class PostcardController {
             return ResponseEntity.noContent().build();
         }
     }
-
 
     // 엽서 삭제
     @DeleteMapping("/{postcardId}")
