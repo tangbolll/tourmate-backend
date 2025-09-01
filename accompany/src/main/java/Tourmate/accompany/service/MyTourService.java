@@ -283,7 +283,7 @@ public class MyTourService {
                 if (r.getSigungu() != null) {
                     for (MyTourCreatedRequest.RegionDTO.SigunguDTO s : r.getSigungu()) {
                         Sigungu sigungu = new Sigungu();
-                        sigungu.setCode(s.getKey());
+                        sigungu.setCode(s.getCode());
                         sigungu.setName(s.getName());
                         sigungu.setRegion(region);
                         region.getSigunguList().add(sigungu);
@@ -402,7 +402,7 @@ public class MyTourService {
 
         // 2. 새로운 Sigungu 코드 목록
         Set<Long> newSigunguCodes = sigunguDTOs.stream()
-                .map(MyTourCreatedRequest.RegionDTO.SigunguDTO::getKey)
+                .map(MyTourCreatedRequest.RegionDTO.SigunguDTO::getCode)
                 .collect(Collectors.toSet());
 
         // 3. 삭제할 Sigungu 찾기 (Iterator를 사용하여 안전하게 삭제)
@@ -412,12 +412,12 @@ public class MyTourService {
 
         // 4. 추가하거나 업데이트할 Sigungu 처리
         for (MyTourCreatedRequest.RegionDTO.SigunguDTO sggDTO : sigunguDTOs) {
-            Sigungu sigungu = existingSigunguMap.get(sggDTO.getKey());
+            Sigungu sigungu = existingSigunguMap.get(sggDTO.getCode());
 
             if (sigungu == null) {
                 // 새로운 Sigungu인 경우
                 sigungu = new Sigungu();
-                sigungu.setCode(sggDTO.getKey());
+                sigungu.setCode(sggDTO.getCode());
                 sigungu.setRegion(region); // 부모-자식 관계 설정
                 region.getSigunguList().add(sigungu);
             }

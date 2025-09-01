@@ -53,7 +53,7 @@ public class MyTourCreatedRequest {
             // 시군구 매핑
             for (Sigungu s : r.getSigunguList()) {
                 RegionDTO.SigunguDTO sggDTO = new RegionDTO.SigunguDTO();
-                sggDTO.setKey(s.getCode());
+                sggDTO.setCode(s.getCode());
                 sggDTO.setName(s.getName());
 
                 // 중복 추가 방지
@@ -78,7 +78,7 @@ public class MyTourCreatedRequest {
         @Getter
         @Setter
         public static class SigunguDTO {
-            private Long key;
+            private Long code;
             private String name;
 
             // equals/hashCode 추가 (중복 방지용)
@@ -87,12 +87,12 @@ public class MyTourCreatedRequest {
                 if (this == o) return true;
                 if (o == null || getClass() != o.getClass()) return false;
                 SigunguDTO that = (SigunguDTO) o;
-                return Objects.equals(key, that.key);
+                return Objects.equals(code, that.code);
             }
 
             @Override
             public int hashCode() {
-                return Objects.hash(key);
+                return Objects.hash(code);
             }
         }
     }
