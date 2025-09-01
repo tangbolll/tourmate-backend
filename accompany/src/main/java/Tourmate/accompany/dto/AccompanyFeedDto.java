@@ -30,7 +30,7 @@ public class AccompanyFeedDto {
     private Set<String> ageGroup;
 
     private Set<String> category;
-    private Set<String> tag;
+    private List<String> tag;
 
 
 

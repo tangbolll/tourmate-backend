@@ -33,6 +33,7 @@ public class User {
 
     @ElementCollection(fetch = FetchType.EAGER)
     @Size(max = 4)
+    @OrderColumn(name = "tags_order") // 추가
     private List<String> tags;
 
     private String password;

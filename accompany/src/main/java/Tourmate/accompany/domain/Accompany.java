@@ -3,6 +3,7 @@ package Tourmate.accompany.domain;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -93,6 +94,7 @@ public class Accompany {
         name = "accompany_image_urls",
         joinColumns = @JoinColumn(name = "accompany_id")
     )
+    @OrderColumn(name = "image_order") // 추가
     @Column(name = "image_urls") 
     private List<String> imageUrls = new ArrayList<>();
     private String mainImageUrl;
@@ -101,7 +103,8 @@ public class Accompany {
     private Set<String> category = new HashSet<>();
 
     @ElementCollection
-    private Set<String> tag = new HashSet<>();
+    @OrderColumn(name = "tag_order")
+    private List<String> tag = new ArrayList<>();
 
     //host - 이미 @JsonBackReference가 있어서 OK
     @ManyToOne(fetch = FetchType.LAZY)

@@ -14,6 +14,9 @@ public class UserDto {
     private String nickname;
     private String profileImage;
     private String email;
+    private String firstname; // 추가
+    private String lastname;  // 추가
+    private String phoneNumber; // 추가
     private String gender;
     private LocalDate dob;
     private Long age;
@@ -30,6 +33,9 @@ public class UserDto {
         dto.setNickname(user.getNickname());
         dto.setProfileImage(user.getProfileImage());
         dto.setEmail(user.getEmail());
+        dto.setFirstname(user.getFirstname()); // 추가
+        dto.setLastname(user.getLastname());   // 추가
+        dto.setPhoneNumber(user.getPhoneNumber()); // 추가
         dto.setGender(user.getGender());
         dto.setDob(user.getDob());
         dto.setAge(user.getAge());

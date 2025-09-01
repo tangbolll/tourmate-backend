@@ -87,7 +87,7 @@ public class TravelScheduleServiceTest {
                 .thenReturn(new KakaoMapService.DistanceInfo(10.0, 600L)); // 더미 거리 정보
 
         // When
-        travelScheduleService.createSchedule(request);
+        travelScheduleService.createScheduleAndReturnTour(request);
 
         // Then
         // save가 1번 호출되는지 (새로운 스케줄 저장)

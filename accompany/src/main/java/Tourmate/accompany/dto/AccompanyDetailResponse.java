@@ -32,7 +32,7 @@ public class AccompanyDetailResponse {
     private Set<String> ageGroup;
 
     private Set<String> category;
-    private Set<String> tag;
+    private List<String> tag;
     
     // ✅ User 엔티티 대신 UserDTO 또는 ID만 저장
     private Set<UserSimpleDTO> member;        // 또는 Set<Long> memberIds
@@ -82,7 +82,7 @@ public class AccompanyDetailResponse {
             this.gender = accompany.getGender();
             this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new HashSet<>();
             this.category = accompany.getCategory() != null ? accompany.getCategory() : new HashSet<>();
-            this.tag = accompany.getTag() != null ? accompany.getTag() : new HashSet<>();
+            this.tag = accompany.getTag() != null ? accompany.getTag() : new ArrayList<>();
             
             // ✅ User 엔티티를 UserSimpleDTO로 변환
             this.member = accompany.getParticipants() != null 

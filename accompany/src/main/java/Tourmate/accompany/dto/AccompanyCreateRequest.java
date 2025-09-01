@@ -37,7 +37,7 @@ public class AccompanyCreateRequest {
     private String gender;
     private Set<String> ageGroup;
     private Set<String> category;
-    private Set<String> tag;
+    private List<String> tag;
     private long maxRecruit;
     private LocalDateTime createdAt;
 
