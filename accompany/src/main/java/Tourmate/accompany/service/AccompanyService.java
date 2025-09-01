@@ -730,23 +730,32 @@ public List<AccompanyDetailResponse> getLikedAccompanies(Long userId, String sor
     // 정렬 키에 따라 다른 Repository 메서드 호출
     switch (sortKey) {
         case "closestRecruitment":
-            // 모집마감 임박순 (rec_end_date 오름차순)
             likedAccompanyLikes = accompanyLikeRepository.findByUserOrderByRecEndDate(user);
             break;
         case "closestTrip":
-            // 여행일 빠른순 (trip_start_date 오름차순)
             likedAccompanyLikes = accompanyLikeRepository.findByUserOrderByTripStartDate(user);
             break;
         case "saved":
         default:
-            // 찜한 동행순 (ID 역순 = 최신 좋아요 순)
             likedAccompanyLikes = accompanyLikeRepository.findByUserOrderBySaved(user);
             break;
     }
     
     return likedAccompanyLikes.stream()
             .map(AccompanyLike::getAccompany)
-            .map(AccompanyDetailResponse::new)
+            .map(accompany -> {
+                AccompanyDetailResponse response = new AccompanyDetailResponse(accompany);
+                
+                // 🔥 핵심 수정: mainImageUrl 설정 로직 추가
+                if (response.getMainImageUrl() == null || response.getMainImageUrl().isEmpty()) {
+                    List<String> imageUrls = response.getImages();
+                    if (imageUrls != null && !imageUrls.isEmpty()) {
+                        response.setMainImageUrl(imageUrls.get(0));
+                    }
+                }
+                
+                return response;
+            })
             .collect(Collectors.toList());
 }
 

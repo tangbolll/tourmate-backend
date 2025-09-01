@@ -28,15 +28,15 @@ public class AccompanyDetailResponse {
 
     private String intro;
     private List<String> images;
+    private String mainImageUrl; // 🔥 추가된 필드
     private String gender;
     private Set<String> ageGroup;
 
     private Set<String> category;
     private List<String> tag;
     
-    // ✅ User 엔티티 대신 UserDTO 또는 ID만 저장
-    private Set<UserSimpleDTO> member;        // 또는 Set<Long> memberIds
-    private Set<UserSimpleDTO> applyMember;   // 또는 Set<Long> applyMemberIds
+    private Set<UserSimpleDTO> member;
+    private Set<UserSimpleDTO> applyMember;
     
     private long currentParticipants;
     private long maxRecruit;
@@ -79,12 +79,20 @@ public class AccompanyDetailResponse {
                     ? new ArrayList<>(accompany.getImageUrls())
                     : new ArrayList<>();
 
+            // 🔥 mainImageUrl 설정 로직 추가
+            this.mainImageUrl = accompany.getMainImageUrl();
+            
+            // mainImageUrl이 비어있으면 images[0] 사용
+            if ((this.mainImageUrl == null || this.mainImageUrl.isEmpty()) 
+                && this.images != null && !this.images.isEmpty()) {
+                this.mainImageUrl = this.images.get(0);
+            }
+
             this.gender = accompany.getGender();
             this.ageGroup = accompany.getAgeGroup() != null ? accompany.getAgeGroup() : new HashSet<>();
             this.category = accompany.getCategory() != null ? accompany.getCategory() : new HashSet<>();
             this.tag = accompany.getTag() != null ? accompany.getTag() : new ArrayList<>();
             
-            // ✅ User 엔티티를 UserSimpleDTO로 변환
             this.member = accompany.getParticipants() != null 
                 ? accompany.getParticipants().stream()
                     .map(UserSimpleDTO::new)
@@ -116,12 +124,10 @@ public class AccompanyDetailResponse {
         }
     }
     
-    // setter 메서드 (기존 호환성 유지)
     public void setUserApplicationStatus(String userApplicationStatus) {
         this.userApplicationStatus = userApplicationStatus;
     }
     
-    // ✅ 내부 클래스로 간단한 User DTO 정의
     @Getter
     @Setter
     public static class UserSimpleDTO {
