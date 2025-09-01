@@ -15,6 +15,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -99,5 +101,39 @@ public class AuthService {
             e.printStackTrace();
             throw e;
         }
+    }
+
+    public String resetPasswordNoEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User with email " + email + " not found."));
+
+        // Generate a secure random password
+        SecureRandom random = new SecureRandom();
+        byte[] bytes = new byte[12]; // 12 bytes for a reasonably strong password
+        random.nextBytes(bytes);
+        String newPassword = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+
+        // Encode and update password
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user); // Save the updated user
+
+        // Log for debugging (remove in production)
+        System.out.println("비밀번호 재설정 (이메일 전송 없음) - 이메일: " + email + ", 새 비밀번호: " + newPassword);
+
+        return newPassword; // Return the plain-text password
+    }
+
+    public void changePassword(Long userId, String currentPassword, String newPassword) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User with ID " + userId + " not found."));
+
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password does not match.");
+        }
+
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+
+        System.out.println("비밀번호 변경 성공 - 사용자 ID: " + userId);
     }
 }

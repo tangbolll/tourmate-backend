@@ -41,8 +41,10 @@ public class SecurityConfig {
                 .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/auth/reset-password-no-email").permitAll()
                         .requestMatchers("/").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/api/user/check-nickname").permitAll()
                         // myTour API 중 allArea는 인증 없이 허용
                         .requestMatchers(HttpMethod.GET, "/api/myTour/allArea").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/myTour/areaByCode/{areaCode}").permitAll()
