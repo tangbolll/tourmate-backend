@@ -20,7 +20,7 @@ public class MyTourFavorite {
     @JoinColumn(name = "user_id")
     private User user;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tour_id")
     private MyTour tour;
 
@@ -29,5 +29,7 @@ public class MyTourFavorite {
     public MyTourFavorite(User user, MyTour tour) {
         this.user = user;
         this.tour = tour;
+
+        tour.getFavorites().add(this);
     }
 }

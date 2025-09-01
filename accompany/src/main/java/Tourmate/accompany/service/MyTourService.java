@@ -161,21 +161,25 @@ public class MyTourService {
     // 전체 내 여행 목록
     @Transactional(readOnly = true)
     public List<MyTourDetailDto> getTourDetailsByUserId(Long userId) {
-        em.clear(); // DB에서 최신 상태를 강제로 다시 읽어오기 위해 영속성 컨텍스트를 비웁니다.
+        em.clear();
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
 
         List<MyTour> tours = myTourRepository.findToursByOwnerOrParticipant(user);
 
-        // 유저가 즐겨찾기한 모든 여행 ID를 Set으로 조회하여 성능 개선 (List.contains -> Set.contains)
-        Set<Long> favoriteTourIds = myTourFavoriteRepository.findAllByUser(user)
-                .stream()
-                .map(fav -> fav.getTour().getId())
-                .collect(Collectors.toSet());
+        // userId로 직접 조회하도록 변경
+        System.out.println("즐겨찾기 데이터 조회 - userId: " + userId);
+
+        Set<Long> favoriteTourIds = myTourFavoriteRepository.findFavoriteTourIdsByUserId(userId);
+        System.out.println("조회된 즐겨찾기 투어 ID들: " + favoriteTourIds);
 
         return tours.stream()
-                .map(tour -> new MyTourDetailDto(tour, favoriteTourIds.contains(tour.getId())))
+                .map(tour -> {
+                    boolean isFavorite = favoriteTourIds.contains(tour.getId());
+                    System.out.println("투어 " + tour.getId() + " 즐겨찾기 상태: " + isFavorite);
+                    return new MyTourDetailDto(tour, isFavorite);
+                })
                 .collect(Collectors.toList());
     }
 

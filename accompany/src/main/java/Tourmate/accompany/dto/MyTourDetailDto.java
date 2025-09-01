@@ -42,6 +42,9 @@ public class MyTourDetailDto {
         this.ownerId = myTour.getOwner().getUserId();
         this.isFavorite = isFavorite;
 
+        System.out.println("DTO 생성 - 투어 " + myTour.getId() + ", 즐겨찾기: " + isFavorite);
+
+
         // 스케줄 변환
         if (myTour.getSchedules() != null) {
             this.schedules = myTour.getSchedules().stream()

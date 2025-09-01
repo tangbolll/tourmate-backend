@@ -50,8 +50,6 @@ public class MyTour {
     )
     private List<User> participants = new ArrayList<>();
 
-    private boolean isFavorite = false;
-
     // ✅ 시도 + 시군구 계층
     @OneToMany(mappedBy = "tour", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Region> regions = new ArrayList<>();
@@ -59,6 +57,10 @@ public class MyTour {
     @Version
     @Column(nullable = false) // 데이터베이스에도 null이 들어가지 않도록 제약조건을 거는 것이 좋습니다.
     private Long version = 0L; // ✅ 이 부분이 핵심! 초기값을 0으로 설정합니다.
+
+    @OneToMany(mappedBy = "tour", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<MyTourFavorite> favorites = new ArrayList<>();
+
 
     //에러 수정
     @Override
