@@ -64,7 +64,7 @@ public class MyTourDetailResponse {
                 if (r.getSigunguList() != null) {
                     for (Sigungu s : r.getSigunguList()) {
                         RegionDTO.SigunguDTO sggDTO = new RegionDTO.SigunguDTO();
-                        sggDTO.setKey(s.getCode());
+                        sggDTO.setCode(s.getCode());
                         sggDTO.setName(s.getName());
                         sggList.add(sggDTO);
                     }
@@ -105,7 +105,6 @@ public class MyTourDetailResponse {
         private String memo;
 
         private String tip;
-        // 필요한 다른 필드들을 여기에 추가하세요 (예: latitude, longitude 등)
 
         public ScheduleDTO(TravelSchedule schedule) {
             this.id = schedule.getId();
@@ -145,7 +144,7 @@ public class MyTourDetailResponse {
         @Getter
         @Setter
         public static class SigunguDTO {
-            private Long key;
+            private Long code;
             private String name;
         }
     }
