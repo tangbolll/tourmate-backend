@@ -18,6 +18,7 @@ public class CommentResponse {
     private Long id;
     private Long userId;
     private String userNickname;
+    private String authorProfileImage;
     private String content;
     private LocalDateTime createdAt;
     private boolean isHostComment;
@@ -27,6 +28,7 @@ public class CommentResponse {
         this.id = comment.getId();
         this.userId = comment.getAuthor().getUserId();
         this.userNickname = comment.getAuthor().getNickname();
+        this.authorProfileImage = comment.getAuthor().getProfileImage();
         this.content = comment.getContent();
         this.createdAt = comment.getCreatedAt();
         this.isHostComment = comment.isHostComment();

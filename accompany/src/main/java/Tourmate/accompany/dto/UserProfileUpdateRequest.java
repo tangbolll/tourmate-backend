@@ -10,4 +10,5 @@ import java.util.List;
 public class UserProfileUpdateRequest {
     private String nickname;
     private List<String> tags;
+    private String profileImage;
 }

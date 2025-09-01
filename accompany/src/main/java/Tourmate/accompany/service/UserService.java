@@ -75,6 +75,17 @@ public class UserService {
         if (request.getTags() != null) {
             user.setTags(request.getTags());
         }
+        // Add this block to handle profileImage
+        if (request.getProfileImage() != null) {
+            user.setProfileImage(request.getProfileImage());
+        } else {
+            // Optionally, if profileImage is explicitly set to null/empty from frontend,
+            // it means the user wants to remove their profile image.
+            // You might want to set it to a default or null in the DB.
+            // For now, if it's null, we won't update it, assuming frontend sends null if no change.
+            // If frontend sends empty string for removal, handle it here.
+            // user.setProfileImage(null); // Example for removal
+        }
 
         Hibernate.initialize(user.getPreference()); // Add this line
         Hibernate.initialize(user.getFavoriteTourId()); // Add this line
