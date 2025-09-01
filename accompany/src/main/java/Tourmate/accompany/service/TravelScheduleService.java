@@ -50,6 +50,7 @@ public class TravelScheduleService {
 
         TravelSchedule saved = travelScheduleRepository.save(schedule);
 
+        /*
         // 거리 계산 캐시
         List<TravelSchedule> allSchedules = travelScheduleRepository.findByTravelIdAndDate(
                 saved.getTravel().getId(), saved.getDate());
@@ -66,6 +67,7 @@ public class TravelScheduleService {
                 saveDistanceCache(existingSchedule, saved, distanceInfo2);
             }
         }
+        */
 
         // Lazy 초기화
         travel.getSchedules().size();
