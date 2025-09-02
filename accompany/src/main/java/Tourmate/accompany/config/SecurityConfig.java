@@ -40,6 +40,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sessionManagement -> sessionManagement.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers("/ws/**").permitAll()  
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/auth/reset-password-no-email").permitAll()
                         .requestMatchers("/").permitAll()
