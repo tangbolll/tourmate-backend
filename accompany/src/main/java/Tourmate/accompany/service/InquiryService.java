@@ -9,6 +9,9 @@ import Tourmate.accompany.repository.InquiryRepository;
 import Tourmate.accompany.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -17,6 +20,7 @@ import Tourmate.accompany.domain.InquiryStatus;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class InquiryService {
 
     private final InquiryRepository inquiryRepository;
@@ -35,11 +39,11 @@ public class InquiryService {
     }
 
     public InquiryDto getInquiryById(Long id, String email) {
-        User user = userRepository.findByEmail(email).orElseThrow(() -> new IllegalArgumentException("Invalid user."));
-        Inquiry inquiry = inquiryRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Inquiry not found."));
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid user."));
+        Inquiry inquiry = inquiryRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inquiry not found."));
 
         if (!inquiry.getUser().equals(user)) {
-            throw new IllegalArgumentException("Unauthorized access to inquiry.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unauthorized access to inquiry.");
         }
         return new InquiryDto(inquiry);
     }
