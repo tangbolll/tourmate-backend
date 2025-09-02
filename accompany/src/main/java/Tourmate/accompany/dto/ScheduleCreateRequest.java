@@ -8,7 +8,7 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class ScheduleCreateRequest {
-    private LocalDate date;
+    private String date;
 
     private String timeSlot; //HH:mm ~ HH:mm
 

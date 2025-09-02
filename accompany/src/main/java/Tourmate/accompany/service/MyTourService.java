@@ -19,6 +19,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -319,17 +320,30 @@ public class MyTourService {
 
     //여행 스케줄 수정
     @Transactional
-    public MyTourDetailResponse updateScheduleAndReturnTour(Long scheduleId, ScheduleCreateRequest request) {
-        TravelSchedule schedule = travelScheduleRepository.findById(scheduleId)
-                .orElseThrow(() -> new IllegalArgumentException("해당 스케줄을 찾을 수 없습니다. id=" + scheduleId));
+    public TravelScheduleDTO updateScheduleAndReturnTour(Long id, ScheduleCreateRequest request) {
+        // 1. 엔티티 조회
+        TravelSchedule schedule = travelScheduleRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다. ID: " + id));
+        MyTour travel = schedule.getTravel();
 
-        // 기존 schedule 객체 자체를 수정
+        // 2. --- 👇 핵심 날짜 처리 로직 (create 로직과 동일) ---
+        String dateString = request.getDate();
+
+        if (travel.getPeriodType() == 1) { // 날짜 지정 여행
+            schedule.setDate(LocalDate.parse(dateString));
+            schedule.setRelativeDay(null);
+        } else { // 기간 지정 여행
+            schedule.setRelativeDay(dateString);
+            schedule.setDate(null);
+        }
+        // --- 👆 ---
+
+        // 3. 날짜를 제외한 나머지 필드 업데이트
         schedule.update(request);
 
-        MyTour myTour = schedule.getTravel();
-        myTour.getSchedules().size(); // Lazy 초기화
+        // 4. @Transactional에 의해 자동 저장됨
 
-        return new MyTourDetailResponse(myTour); // 기존 컬렉션 그대로 DTO 변환
+        return new TravelScheduleDTO(schedule);
     }
 
     //여행 일정 수정

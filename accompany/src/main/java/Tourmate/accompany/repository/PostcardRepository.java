@@ -22,4 +22,9 @@ public interface PostcardRepository extends JpaRepository<Postcard, Long> {
     // "PublicScope를 기준, 생성일(CreatedAt) 기준 내림차순으로 정렬
     Page<Postcard> findAllByPublicScopeOrderByCreatedAtDesc(int publicScope, Pageable pageable);
 
+    // ✅ 새로 추가할 메소드
+    // "유저가 즐겨찾기했고, publicScope가 특정 값인 엽서들을 찾아줘"
+    List<Postcard> findByUserAndIsFavoriteTrueAndPublicScope(User user, int publicScope);
+
+
 }
