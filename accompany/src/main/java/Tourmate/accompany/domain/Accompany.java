@@ -86,7 +86,7 @@ public class Accompany {
     @Enumerated(EnumType.STRING)
     private AccompanyStatus status; // 동행 상태 (RECRUITING, COMPLETED, CLOSED)
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     private Set<String> ageGroup;
 
     @ElementCollection(fetch = FetchType.EAGER)
@@ -99,10 +99,10 @@ public class Accompany {
     private List<String> imageUrls = new ArrayList<>();
     private String mainImageUrl;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     private Set<String> category = new HashSet<>();
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @OrderColumn(name = "tag_order")
     private List<String> tag = new ArrayList<>();
 

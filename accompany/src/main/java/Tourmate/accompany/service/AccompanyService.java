@@ -95,25 +95,39 @@ public class AccompanyService {
 
     // `getAllAccompanySummaries()` 메서드
     @Transactional(readOnly = true)
-    public List<AccompanySummaryDto> getAllAccompanySummaries() {
-        LocalDate today = LocalDate.now();
-        List<Accompany> accompanies = accompanyRepository.findAll(); // Fetch all Accompany entities
+public List<AccompanySummaryDto> getAllAccompanySummaries() {
+    LocalDate today = LocalDate.now();
+    List<Accompany> accompanies = accompanyRepository.findAllWithDetails();
 
-        return accompanies.stream()
-                .filter(accompany -> accompany.getRecEndDate() != null && !accompany.getRecEndDate().isBefore(today)) // Filter by recEndDate
-                .filter(accompany -> accompany.getStatus() == Accompany.AccompanyStatus.RECRUITING) // Filter by status
-                .map(accompany -> new AccompanySummaryDto(
-                        accompany.getId(),
-                        accompany.getTitle(),
-                        accompany.getLocation(),
-                        accompany.getMainImageUrl(),
-                        accompany.getTripStartDate(),
-                        accompany.getTripEndDate(),
-                        accompany.getParticipants().size(), // Assuming getParticipants() returns a collection
-                        accompany.getMaxRecruit()
-                ))
-                .collect(Collectors.toList());
-    }
+    return accompanies.stream()
+        .filter(accompany -> accompany.getRecEndDate() != null && !accompany.getRecEndDate().isBefore(today))
+        .filter(accompany -> accompany.getStatus() == Accompany.AccompanyStatus.RECRUITING)
+        .map(accompany -> {
+            // 🔍 디버깅 로그 추가
+            System.out.println("Accompany ID: " + accompany.getId());
+            System.out.println("Gender: " + accompany.getGender());
+            System.out.println("Category: " + accompany.getCategory());
+            System.out.println("AgeGroup: " + accompany.getAgeGroup());
+            System.out.println("Tag: " + accompany.getTag());
+            System.out.println("---");
+            
+            return new AccompanySummaryDto(
+                accompany.getId(),
+                accompany.getTitle(),
+                accompany.getLocation(),
+                accompany.getMainImageUrl(),
+                accompany.getTripStartDate(),
+                accompany.getTripEndDate(),
+                accompany.getParticipants().size(),
+                accompany.getMaxRecruit(),
+                accompany.getGender(),
+                accompany.getCategory(),
+                accompany.getAgeGroup(),
+                accompany.getTag()
+            );
+        })
+        .collect(Collectors.toList());
+}
 
     public Accompany save(Accompany accompany){
         return accompanyRepository.save(accompany);
