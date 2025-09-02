@@ -15,6 +15,7 @@ public class PostcardSimpleResponse {
     private String author;
     private int scrapCount;
     private int likeCount; 
+    private String content;
     private LocalDateTime createdAt;
     private String location;
     private LocalDateTime scrappedAt; // 스크랩한 날짜 추가
@@ -28,6 +29,7 @@ public class PostcardSimpleResponse {
         this.author = postcard.getUser().getNickname();
         this.scrapCount = postcard.getScrapCount();
         this.likeCount = postcard.getLikeCount();
+        this.content = postcard.getContent();
         this.createdAt = postcard.getCreatedAt();
         this.location = postcard.getLocation();
         this.startDate = postcard.getStartDate(); // 여행 시작일
@@ -43,6 +45,7 @@ public class PostcardSimpleResponse {
         this.author = postcard.getUser().getNickname();
         this.scrapCount = postcard.getScrapCount();
         this.likeCount = postcard.getLikeCount();
+        this.content = postcard.getContent();
         this.createdAt = postcard.getCreatedAt();
         this.location = postcard.getLocation();
         this.startDate = postcard.getStartDate(); // 여행 시작일
