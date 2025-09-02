@@ -82,8 +82,9 @@ public class PostcardService {
         return new PostcardResponse(postcard);
     }
 
+    // 엽서 피드 (공개된 것만 보여주기)
     public Page<PostcardSimpleResponse> getPostcardFeed(Pageable pageable) {
-        Page<Postcard> postcards = postcardRepository.findAllByOrderByCreatedAtDesc(pageable);
+        Page<Postcard> postcards = postcardRepository.findAllByPublicScopeOrderByCreatedAtDesc(1, pageable);
         return postcards.map(PostcardSimpleResponse::new);
     }
 

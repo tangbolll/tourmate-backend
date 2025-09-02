@@ -18,4 +18,8 @@ public interface PostcardRepository extends JpaRepository<Postcard, Long> {
     List<Postcard> findByFolderId(Long folderId);
 
     Page<Postcard> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    // "PublicScope를 기준, 생성일(CreatedAt) 기준 내림차순으로 정렬
+    Page<Postcard> findAllByPublicScopeOrderByCreatedAtDesc(int publicScope, Pageable pageable);
+
 }

@@ -61,6 +61,8 @@ public class MyTour {
     @OneToMany(mappedBy = "tour", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<MyTourFavorite> favorites = new ArrayList<>();
 
+    @Column(nullable = false) // 데이터베이스에 NOT NULL 제약조건을 명시
+    private Boolean isFavorite = false;
 
     //에러 수정
     @Override

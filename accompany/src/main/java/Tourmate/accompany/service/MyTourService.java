@@ -213,8 +213,6 @@ public class MyTourService {
     }
 
 
-
-
     //동반자 조회
     @Transactional(readOnly = true)
     public List<CompanionResponseDto> getParticipants(Long tourId, Long requestingUserId) {
