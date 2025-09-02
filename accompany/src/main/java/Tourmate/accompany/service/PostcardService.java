@@ -1,18 +1,8 @@
 package Tourmate.accompany.service;
 
-import Tourmate.accompany.domain.MyTour;
-import Tourmate.accompany.domain.Postcard;
-import Tourmate.accompany.domain.PostcardFolder;
-import Tourmate.accompany.domain.PostcardScrap;
-import Tourmate.accompany.domain.PostcardLike;
-import Tourmate.accompany.domain.User;
+import Tourmate.accompany.domain.*;
 import Tourmate.accompany.dto.*;
-import Tourmate.accompany.repository.MyTourRepository;
-import Tourmate.accompany.repository.PostcardFolderRepository;
-import Tourmate.accompany.repository.PostcardRepository;
-import Tourmate.accompany.repository.UserRepository;
-import Tourmate.accompany.repository.PostcardScrapRepository;
-import Tourmate.accompany.repository.PostcardLikeRepository;
+import Tourmate.accompany.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -37,12 +27,17 @@ import org.springframework.data.domain.Pageable;
 @RequiredArgsConstructor
 public class PostcardService {
 
+
     private final PostcardRepository postcardRepository;
     private final PostcardFolderRepository postcardFolderRepository;
     private final UserRepository userRepository;
     private final PostcardScrapRepository postcardScrapRepository;
     private final PostcardLikeRepository postcardLikeRepository;
     private final S3Template s3Template;
+    private final PostcardReportRepository postcardReportRepository;
+
+    private static final int REPORT_THRESHOLD = 5;
+
 
     @Value("${spring.cloud.aws.s3.bucket}")
     private String bucketName;
@@ -156,6 +151,8 @@ public class PostcardService {
         return new PostcardPublicResponse(postcard);
     }
 
+
+
     // 엽서 불러오기 (폴더로)
     @Transactional
     public List<PostcardSimpleResponse> getPostcardsByFolder(Long folderId) {
@@ -212,6 +209,10 @@ public class PostcardService {
     public void updatePublicDetails(Long postcardId, String title, LocalDate startDate, LocalDate endDate, String location) {
         Postcard postcard = postcardRepository.findById(postcardId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 엽서를 찾을 수 없습니다."));
+
+        if (postcard.getPublicScope() != 1) {
+            throw new IllegalStateException("비공개 상태인 엽서는 공개 세부 정보를 수정할 수 없습니다.");
+        }
 
         postcard.setPublicDetails(title, startDate, endDate, location);
     }
@@ -364,4 +365,33 @@ public class PostcardService {
         postcardLikeRepository.delete(postcardLike);
         postcardLike.getPostcard().decrementLikeCount(); // 좋아요 수 감소
     }
+
+    //엽서 신고
+    @Transactional
+    public void reportPostcard(Long postcardId, Long userId, String reason) {
+        Postcard postcard = postcardRepository.findById(postcardId)
+                .orElseThrow(() -> new NoSuchElementException("해당 엽서를 찾을 수 없습니다."));
+        User reporter = userRepository.findById(userId)
+                .orElseThrow(() -> new NoSuchElementException("신고자를 찾을 수 없습니다."));
+
+        // 중복 신고 방지 (예: 같은 유저가 같은 엽서를 여러 번 신고 못하게)
+        boolean alreadyReported = postcardReportRepository
+                .existsByPostcard_IdAndReporter_UserId(postcardId, userId);
+        if (alreadyReported) {
+            throw new IllegalStateException("이미 신고한 엽서입니다.");
+        }
+
+        // 신고 기록 생성 및 저장
+        PostcardReport report = PostcardReport.createReport(postcard, reporter, reason);
+        postcardReportRepository.save(report);
+
+        // 신고 누적 수 증가
+        postcard.incrementReportCount();
+
+        // 신고 횟수 임계치 초과 시 차단 상태 변경
+        if (postcard.getReportCount() >= REPORT_THRESHOLD && !postcard.isBlocked()) {
+            postcard.changeStatusToBlocked();
+        }
+    }
+
 }

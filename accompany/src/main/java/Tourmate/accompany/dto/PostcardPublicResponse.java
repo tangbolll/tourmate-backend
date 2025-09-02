@@ -30,6 +30,7 @@ public class PostcardPublicResponse {
     private long likeCount;
     private long scrapCount;
 
+
     public PostcardPublicResponse(Postcard postcard) {
         // 기존 필드 매핑
         this.postcardId = postcard.getId();
@@ -39,7 +40,7 @@ public class PostcardPublicResponse {
             this.folderId = postcard.getFolder().getId();
             this.folderTitle = postcard.getFolder().getTitle();
         }
-        
+
         this.title = postcard.getTitle();
         this.startDate = postcard.getStartDate();
         this.endDate = postcard.getEndDate();

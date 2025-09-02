@@ -47,6 +47,9 @@ public class Postcard {
     private int likeCount;
     private int publicScope = 0;
 
+    private int reportCount=0;
+    private boolean isBlocked = false;
+
     // 팩토리 메서드
     public static Postcard createPostcard(User user, PostcardFolder folder, String content, String imageUrl, Long postcardType) {
         Postcard postcard = new Postcard();
@@ -110,5 +113,13 @@ public class Postcard {
         if (this.likeCount > 0) {
             this.likeCount--;
         }
+    }
+
+    public void incrementReportCount() {
+        this.reportCount++;
+    }
+
+    public void changeStatusToBlocked() {
+        this.isBlocked = true;
     }
 }

@@ -55,7 +55,7 @@ public class PostcardController {
         return ResponseEntity.ok(response);
     }
     
-    // 엽서 불러오기 (폴더로) - ⭐ 이 메서드를 다시 추가했습니다.
+    // 엽서 불러오기 (폴더로)
     @GetMapping("/folders/{folderId}/postcards")
     public ResponseEntity<List<PostcardSimpleResponse>> getPostcardsByFolder(@PathVariable("folderId") Long folderId) {
         List<PostcardSimpleResponse> response = postcardService.getPostcardsByFolder(folderId);
@@ -86,6 +86,15 @@ public class PostcardController {
         } else {
             return ResponseEntity.noContent().build();
         }
+    }
+
+    @PostMapping("/{id}/update-public-details")
+    public ResponseEntity<Void> updatePublicDetails(
+            @PathVariable Long id,
+            @RequestBody PostCardPublicDetailsRequest request) {
+
+        postcardService.updatePublicDetails(id, request.getTitle(), request.getStartDate(), request.getEndDate(), request.getLocation());
+        return ResponseEntity.ok().build();
     }
 
     // 엽서 삭제
@@ -167,4 +176,29 @@ public class PostcardController {
         List<PostcardSimpleResponse> likedPostcards = postcardService.getLikedPostcards(userId);
         return ResponseEntity.ok(likedPostcards);
     }
+
+    // 엽서 신고
+    @PostMapping("/{postcardId}/report")
+    public ResponseEntity<String> reportPostcard(
+            @PathVariable Long postcardId,
+            @RequestParam Long userId,
+            @RequestBody ReportRequest request) {
+
+        postcardService.reportPostcard(postcardId, userId, request.getReason());
+        return ResponseEntity.ok("신고가 접수되었습니다.");
+    }
+
+    // 신고 요청 DTO
+    public static class ReportRequest {
+        private String reason;
+
+        public String getReason() {
+            return reason;
+        }
+
+        public void setReason(String reason) {
+            this.reason = reason;
+        }
+    }
+}
 }
