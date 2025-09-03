@@ -51,6 +51,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/myTour/areaByCode/{areaCode}").permitAll()
                         .requestMatchers("/api/accompany/**").permitAll()
                         .requestMatchers("/api/inquiries/answer").permitAll()
+                        .requestMatchers("/api/postcards/**").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider), UsernamePasswordAuthenticationFilter.class);
         return http.build();
