@@ -82,39 +82,6 @@ public class TravelScheduleService {
         return new TravelScheduleDTO(updated);
     }
 
-
-    private void saveDistanceCache(TravelSchedule startSchedule, TravelSchedule endSchedule, KakaoMapService.DistanceInfo distanceInfo) {
-        DistanceCache distanceCache = new DistanceCache();
-        distanceCache.setStartLatitude(startSchedule.getLatitude());
-        distanceCache.setStartLongitude(startSchedule.getLongitude());
-        distanceCache.setEndLatitude(endSchedule.getLatitude());
-        distanceCache.setEndLongitude(endSchedule.getLongitude());
-        distanceCache.setDistanceKm(distanceInfo.getDistanceKm());
-        distanceCache.setEstimatedTravelTimeSec(distanceInfo.getEstimatedTravelTimeSec());
-        distanceCacheRepository.save(distanceCache);
-    }
-
-    public Optional<TravelSchedule> getScheduleById(Long id){
-        return travelScheduleRepository.findById(id);
-    }
-
-    @Transactional
-    public TravelScheduleDTO updateSchedule(Long id, ScheduleCreateRequest request) {
-        // 1) 엔티티 조회
-        TravelSchedule schedule = travelScheduleRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다. ID: " + id));
-
-        // 2) 필드 갱신
-        applyUpdates(schedule, request);
-
-        // 3) 저장
-        TravelSchedule updated = travelScheduleRepository.save(schedule);
-        travelScheduleRepository.flush(); // Add this line
-
-        // 4) DTO 변환 후 반환
-        return new TravelScheduleDTO(updated);
-    }
-
     /**
      * 🔹 엔티티 필드 업데이트 로직
      */
