@@ -10,6 +10,8 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 public class AIGeneratedScheduleResponse {
+    String attractionId;
+    String scheduleType;
     private String attractionName;
     private String scheduleTitle;
     private String tip;
@@ -24,6 +26,13 @@ public class AIGeneratedScheduleResponse {
     // 선택된 관광지 엔티티/VO로부터 만드는 팩토리
     public static AIGeneratedScheduleResponse fromAttraction(SelectedAttraction a) {
         AIGeneratedScheduleResponse dto = new AIGeneratedScheduleResponse();
+
+        // ✅ 1. ID를 DTO에 설정합니다. (가장 중요)
+        dto.setAttractionId(a.getId());
+
+        // ✅ 2. 이 DTO의 유형을 명확히 합니다.
+        dto.setScheduleType("ATTRACTION");
+
         dto.setAttractionName(a.getAttractionName());
         dto.setLatitude(a.getLatitude());
         dto.setLongitude(a.getLongitude());
