@@ -90,6 +90,8 @@ public class MyTourDetailResponse {
     public static class ScheduleDTO {
         private Long id;
         private String date;
+        private String dayDescription;
+
         private String startTime;
         private String endTime;
         private String title;
@@ -110,6 +112,7 @@ public class MyTourDetailResponse {
             this.id = schedule.getId();
             this.title = schedule.getTitle();
             this.date = schedule.getDate() != null ? schedule.getDate().toString() : null;
+            this.dayDescription = schedule.getDayDescription();
 
             // --- FIX: timeSlot을 분리하여 startTime, endTime에 할당 ---
             if (schedule.getTimeSlot() != null && schedule.getTimeSlot().contains(" ~ ")) {

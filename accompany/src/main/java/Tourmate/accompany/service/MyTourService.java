@@ -324,50 +324,53 @@ public class MyTourService {
         TravelSchedule schedule = travelScheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 스케줄을 찾을 수 없습니다. id=" + scheduleId));
 
-        // 기존 schedule 객체 자체를 수정
+        // 1. 업데이트 전, 기존의 날짜/요일 정보를 미리 보관합니다.
+        String originalDayDescription = schedule.getDayDescription();
+        LocalDate originalDate = schedule.getDate();
+
+        // 2. DTO의 내용으로 스케줄의 다른 정보들을 업데이트합니다.
         schedule.update(request);
 
+        // 3. (핵심) 요청에 날짜/요일 정보가 없었다면, 보관해둔 원래 값으로 복원합니다.
         MyTour myTour = schedule.getTravel();
-        myTour.getSchedules().size(); // Lazy 초기화
+        if (myTour.getPeriodType() == 2) { // 기간 기반 여행
+            if (request.getDayDescription() == null) {
+                schedule.setDayDescription(originalDayDescription);
+            }
+        } else { // 날짜 기반 여행
+            if (request.getDate() == null) {
+                schedule.setDate(originalDate);
+            }
+        }
 
-        return new MyTourDetailResponse(myTour); // 기존 컬렉션 그대로 DTO 변환
+        myTour.getSchedules().size(); // Lazy 초기화
+        return new MyTourDetailResponse(myTour);
     }
 
     //여행 일정 수정
-            @Transactional
+    @Transactional
     public MyTourDetailResponse updateTour(Long id, MyTourCreatedRequest updateRequest) {
         MyTour myTour = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("수정할 여행이 존재하지 않습니다. ID: " + id));
 
-        System.out.println("--- DEBUG: updateTour START ---");
-        System.out.println("MyTour ID: " + myTour.getId());
-        System.out.println("MyTour Title (before update): " + myTour.getTitle());
-        System.out.println("MyTour PeriodType (before update): " + myTour.getPeriodType());
-        System.out.println("MyTour NightCount (before update): " + myTour.getNightCount());
-        System.out.println("MyTour DayCount (before update): " + myTour.getDayCount());
 
-        // Load schedules explicitly
-        myTour.getSchedules().size(); 
-        System.out.println("Schedules count (after initial load): " + myTour.getSchedules().size());
-        myTour.getSchedules().forEach(s -> System.out.println("  Schedule ID: " + s.getId() + ", Date: " + s.getDate() + ", DayDesc: " + s.getDayDescription() + ", Title: " + s.getTitle()));
+        Map<Long, String> originalDayDescriptions = myTour.getSchedules().stream()
+                .filter(s -> s.getId() != null && s.getDayDescription() != null)
+                .collect(Collectors.toMap(TravelSchedule::getId, TravelSchedule::getDayDescription));
 
-        // 기존 스케줄 목록을 안전하게 보관합니다.
         List<TravelSchedule> originalSchedules = new ArrayList<>(myTour.getSchedules());
-        System.out.println("Original schedules copy count: " + originalSchedules.size());
 
         // 날짜 기반 여행이고, 시작일이 변경되었는지 확인하고 스케줄 날짜를 조정합니다.
         if (myTour.getPeriodType() == 1 && updateRequest.getStartDate() != null && !myTour.getStartDate().equals(updateRequest.getStartDate())) {
             LocalDate oldStartDate = myTour.getStartDate();
             LocalDate newStartDate = updateRequest.getStartDate();
             long daysToAdd = java.time.temporal.ChronoUnit.DAYS.between(oldStartDate, newStartDate);
-            System.out.println("Date-based tour, shifting schedules by " + daysToAdd + " days.");
-            
+
             for (TravelSchedule schedule : originalSchedules) {
                 if (schedule.getDate() != null) {
                     schedule.setDate(schedule.getDate().plusDays(daysToAdd));
                 }
             }
-            System.out.println("Original schedules copy count (after shift): " + originalSchedules.size());
             originalSchedules.forEach(s -> System.out.println("  Schedule ID: " + s.getId() + ", NEW Date: " + s.getDate() + ", DayDesc: " + s.getDayDescription() + ", Title: " + s.getTitle()));
         }
 
@@ -379,23 +382,71 @@ public class MyTourService {
         myTour.setNightCount(updateRequest.getNightCount());
         myTour.setDayCount(updateRequest.getDayCount());
 
-        System.out.println("MyTour Title (after update): " + myTour.getTitle());
-        System.out.println("MyTour PeriodType (after update): " + myTour.getPeriodType());
-        System.out.println("MyTour NightCount (after update): " + myTour.getNightCount());
-        System.out.println("MyTour DayCount (after update): " + myTour.getDayCount());
-
-        System.out.println("Clearing managed schedules collection...");
-        myTour.getSchedules().clear(); // Clears the managed collection
-        System.out.println("Managed schedules collection count (after clear): " + myTour.getSchedules().size());
-
-        System.out.println("Adding original schedules back to managed collection...");
-        myTour.getSchedules().addAll(originalSchedules); // Adds the schedules back
-        System.out.println("Managed schedules collection count (after addAll): " + myTour.getSchedules().size());
-        myTour.getSchedules().forEach(s -> System.out.println("  Schedule ID: " + s.getId() + ", Final Date: " + s.getDate() + ", DayDesc: " + s.getDayDescription() + ", Title: " + s.getTitle()));
+        updateRegions(myTour, updateRequest.getRegions());
 
 
-        // 변경된 내용은 @Transactional에 의해 트랜잭션 커밋 시점에 자동으로 DB에 반영됩니다。
-        System.out.println("--- DEBUG: updateTour END ---");
+        // --- 3. (핵심 로직) 유효한 스케줄만 필터링하고, 나머지는 삭제합니다. ---
+        List<TravelSchedule> schedulesToKeep = new ArrayList<>();
+        List<TravelSchedule> schedulesToDelete = new ArrayList<>();
+
+        final Integer newDayCount = myTour.getDayCount();
+        final LocalDate newStartDate = myTour.getStartDate();
+        final LocalDate newEndDate = myTour.getEndDate();
+
+        for (TravelSchedule schedule : originalSchedules) {
+            boolean isScheduleValid = false;
+
+            if (myTour.getPeriodType() == 2) { // 기간 기반 여행
+                if (schedule.getDayDescription() != null) {
+                    try {
+                        // "Day 1" 같은 문자열에서 숫자 1을 추출
+                        int dayNumber = Integer.parseInt(schedule.getDayDescription().replaceAll("[^0-9]", ""));
+                        if (dayNumber > 0 && dayNumber <= newDayCount) {
+                            isScheduleValid = true;
+                        }
+                    } catch (NumberFormatException e) {
+                        // dayDescription 형식이 잘못된 경우 유효하지 않음
+                        isScheduleValid = false;
+                    }
+                }
+            } else { // 날짜 기반 여행
+                if (schedule.getDate() != null) {
+                    // 스케줄의 날짜가 새로운 시작일과 종료일 사이에 있는지 확인
+                    if (!schedule.getDate().isBefore(newStartDate) && !schedule.getDate().isAfter(newEndDate)) {
+                        isScheduleValid = true;
+                    }
+                }
+            }
+
+            if (isScheduleValid) {
+                schedulesToKeep.add(schedule); // 유효한 스케줄은 유지
+            } else {
+                schedulesToDelete.add(schedule); // 유효하지 않은 스케줄은 삭제 목록에 추가
+            }
+        }
+
+        // --- 4. 삭제 목록에 있는 스케줄을 DB에서 실제로 삭제합니다. ---
+        if (!schedulesToDelete.isEmpty()) {
+            System.out.println("Deleting " + schedulesToDelete.size() + " out-of-bounds schedules.");
+            travelScheduleRepository.deleteAll(schedulesToDelete);
+        }
+
+        // --- 5. MyTour의 스케줄 목록을 유효한 스케줄만으로 갱신합니다. ---
+        myTour.getSchedules().clear();
+        myTour.getSchedules().addAll(schedulesToKeep);
+
+        for (TravelSchedule keptSchedule : myTour.getSchedules()) {
+            if (keptSchedule.getDayDescription() == null) {
+                String restoredDayDesc = originalDayDescriptions.get(keptSchedule.getId());
+                if (restoredDayDesc != null) {
+                    keptSchedule.setDayDescription(restoredDayDesc);
+                    System.out.println("Restored dayDescription for schedule ID: " + keptSchedule.getId() + " to " + restoredDayDesc);
+                }
+            }
+        }
+
+        em.flush();
+        // @Transactional에 의해 모든 변경사항이 커밋 시점에 DB에 반영됩니다.
         return new MyTourDetailResponse(myTour);
     }
 
