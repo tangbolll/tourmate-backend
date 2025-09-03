@@ -4,12 +4,15 @@ import Tourmate.accompany.domain.TravelSchedule;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
+
 @Getter
 @Setter
 public class TravelScheduleDTO {
 
     private Long id;
     private String date;
+    private String dayDescription;
     private String startTime;
     private String endTime;
     private String title;
@@ -26,6 +29,7 @@ public class TravelScheduleDTO {
         this.id = schedule.getId();
         this.title = schedule.getTitle();
         this.date = (schedule.getDate() != null) ? schedule.getDate().toString() : null;
+        this.dayDescription = schedule.getDayDescription();
 
         // timeSlot을 startTime과 endTime으로 분리
         if (schedule.getTimeSlot() != null && schedule.getTimeSlot().contains(" ~ ")) {
