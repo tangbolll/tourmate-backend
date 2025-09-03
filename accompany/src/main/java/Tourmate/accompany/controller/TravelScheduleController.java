@@ -7,6 +7,7 @@ import Tourmate.accompany.service.MyTourService;
 import Tourmate.accompany.service.TravelScheduleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,10 +32,9 @@ public class TravelScheduleController {
 
     // 여행 스케줄 생성
     @PostMapping("/create")
-    public ResponseEntity<MyTourDetailResponse> createTravelSchedule(@RequestBody ScheduleCreateRequest request) {
-        // 스케줄 생성 + 해당 여행 전체 정보 반환
-        MyTourDetailResponse response = travelScheduleService.createScheduleAndReturnTour(request);
-        return ResponseEntity.ok(response);
+    public ResponseEntity<TravelScheduleResponse> createTravelSchedule(@RequestBody ScheduleCreateRequest request) {
+        TravelScheduleResponse newSchedule = travelScheduleService.createSchedule(request);
+        return new ResponseEntity<>(newSchedule, HttpStatus.CREATED);
     }
 
 

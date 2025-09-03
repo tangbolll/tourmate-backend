@@ -2,10 +2,7 @@ package Tourmate.accompany.service;
 
 import Tourmate.accompany.domain.MyTour;
 import Tourmate.accompany.domain.TravelSchedule;
-import Tourmate.accompany.dto.MyTourDetailResponse;
-import Tourmate.accompany.dto.ScheduleCreateRequest;
-import Tourmate.accompany.dto.ScheduleDetailResponse;
-import Tourmate.accompany.dto.TravelScheduleDTO;
+import Tourmate.accompany.dto.*;
 import Tourmate.accompany.repository.MyTourRepository;
 import Tourmate.accompany.repository.DistanceCacheRepository;
 import Tourmate.accompany.repository.TravelScheduleRepository;
@@ -38,53 +35,20 @@ public class TravelScheduleService {
         this.kakaoMapService = kakaoMapService;
     }
 
-    //스케줄 생성, 조회, 수정, 삭제
     @Transactional
-    public MyTourDetailResponse createScheduleAndReturnTour(ScheduleCreateRequest request) {
-        // 1. 여행 정보 조회
+    public TravelScheduleResponse createSchedule(ScheduleCreateRequest request) {
         MyTour travel = myTourRepository.findById(request.getTravelId())
-                .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다."));
+                .orElseThrow(() -> new IllegalArgumentException("여행이 존재하지 않습니다. ID: " + request.getTravelId()));
 
         TravelSchedule schedule = new TravelSchedule();
         schedule.setTravel(travel);
 
-        // --- 👇 핵심 로직: 여행 타입에 따라 날짜 정보를 다른 필드에 저장 ---
+        applyUpdates(schedule, request);
+        TravelSchedule savedSchedule = travelScheduleRepository.save(schedule);
 
-        // 2. 여행 타입(1: 날짜 지정, 2: 기간 지정)을 확인합니다.
-        if (travel.getPeriodType() == 1) {
-            // 3-1. 날짜 지정 여행이면, 받은 문자열을 LocalDate로 변환하여 'date' 필드에 저장
-            schedule.setDate(LocalDate.parse(request.getDate()));
-            schedule.setRelativeDay(null); // 사용하지 않는 필드는 null 처리
-        } else {
-            // 3-2. 기간 지정 여행이면, 받은 "N일차" 문자열을 'relativeDay' 필드에 그대로 저장
-            schedule.setRelativeDay(request.getDate());
-            schedule.setDate(null); // 사용하지 않는 필드는 null 처리
-        }
-
-        // --- 👆 ---
-
-        // 4. 나머지 정보 업데이트 (날짜 설정 로직이 없는 헬퍼 메소드 사용)
-        applyUpdatesWithoutDate(schedule, request);
-
-        // 5. DB에 저장
-        travelScheduleRepository.save(schedule);
-
-        travel.getSchedules().add(schedule);
-        return new MyTourDetailResponse(travel);
+        return new TravelScheduleResponse(savedSchedule);
     }
 
-    private void applyUpdatesWithoutDate(TravelSchedule s, ScheduleCreateRequest dto) {
-        // s.setDate(...);  <-- 날짜 관련 코드는 반드시 없어야 합니다.
-
-        s.setTimeSlot(dto.getTimeSlot());
-        s.setTitle(dto.getTitle());
-        s.setTag(dto.getTag());
-        s.setAttributeTitle(dto.getAttributeTitle());
-        s.setLocation(dto.getLocation());
-        s.setLatitude(dto.getLatitude());
-        s.setLongitude(dto.getLongitude());
-        s.setMemo(dto.getMemo());
-    }
 
     private void saveDistanceCache(TravelSchedule startSchedule, TravelSchedule endSchedule, KakaoMapService.DistanceInfo distanceInfo) {
         DistanceCache distanceCache = new DistanceCache();
@@ -103,38 +67,32 @@ public class TravelScheduleService {
 
     @Transactional
     public TravelScheduleDTO updateSchedule(Long id, ScheduleCreateRequest request) {
-        // 1. 엔티티 조회
+        // 1) 엔티티 조회
         TravelSchedule schedule = travelScheduleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다. ID: " + id));
-        MyTour travel = schedule.getTravel();
 
-        // 2. --- 👇 핵심 날짜 처리 로직 (create 로직과 동일) ---
-        String dateString = request.getDate();
+        // 2) 필드 갱신
+        applyUpdates(schedule, request);
 
-        if (travel.getPeriodType() == 1) { // 날짜 지정 여행
-            schedule.setDate(LocalDate.parse(dateString));
-            schedule.setRelativeDay(null);
-        } else { // 기간 지정 여행
-            schedule.setRelativeDay(dateString);
-            schedule.setDate(null);
-        }
-        // --- 👆 ---
+        // 3) 저장
+        TravelSchedule updated = travelScheduleRepository.save(schedule);
 
-        // 3. 날짜를 제외한 나머지 필드 업데이트
-        schedule.update(request);
-
-        // 4. @Transactional에 의해 자동 저장됨
-
-        return new TravelScheduleDTO(schedule);
+        // 4) DTO 변환 후 반환
+        return new TravelScheduleDTO(updated);
     }
 
     /**
      * 🔹 엔티티 필드 업데이트 로직
      */
-    private void applyUpdates(TravelSchedule s, ScheduleCreateRequest dto, LocalDate scheduleDate) {
-        // 👇 dto.getDate() 대신, 파라미터로 받은 scheduleDate를 사용합니다.
-        s.setDate(scheduleDate);
-
+    private void applyUpdates(TravelSchedule s, ScheduleCreateRequest dto) {
+        // [중요] date와 dayDescription의 관계를 명확히 처리
+        if (dto.getDate() != null) {
+            s.setDate(dto.getDate());
+            s.setDayDescription(null); // 반대쪽 값은 null로 초기화
+        } else if (dto.getDayDescription() != null && !dto.getDayDescription().isBlank()) {
+            s.setDayDescription(dto.getDayDescription());
+            s.setDate(null); // 반대쪽 값은 null로 초기화
+        }
         s.setTimeSlot(dto.getTimeSlot());
         s.setTitle(dto.getTitle());
         s.setTag(dto.getTag());
@@ -149,8 +107,8 @@ public class TravelScheduleService {
     /**
      * 🔹 TravelSchedule 엔티티 필드 업데이트 메서드
      */
-    private void updateEntityFields(TravelSchedule travelSchedule, ScheduleCreateRequest dto, LocalDate scheduleDate) {
-        travelSchedule.setDate(scheduleDate);
+    private void updateEntityFields(TravelSchedule travelSchedule, ScheduleCreateRequest dto) {
+        travelSchedule.setDate(dto.getDate());
         travelSchedule.setTimeSlot(dto.getTimeSlot());
         travelSchedule.setTitle(dto.getTitle());
         travelSchedule.setTag(dto.getTag());

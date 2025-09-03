@@ -16,11 +16,12 @@ public class TravelSchedule {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "schedule_date") // 실제 날짜 (날짜 지정 여행용)
+    @Column(nullable = true)
     private LocalDate date;
 
-    @Column(name = "relative_day") // 상대 날짜 (기간 지정 여행용, 예: "1일차")
-    private String relativeDay;
+    // duration을 위한 필드
+    @Column(nullable = true)
+    private String dayDescription;
 
     private String timeSlot; //HH:mm ~ HH:mm
 
@@ -45,6 +46,8 @@ public class TravelSchedule {
     private int stayDuration;
 
     public void update(ScheduleCreateRequest request) {
+        this.date = request.getDate();
+        this.dayDescription = request.getDayDescription();
         this.timeSlot = request.getTimeSlot();
         this.title = request.getTitle();
         this.tag = request.getTag();
@@ -69,4 +72,3 @@ public class TravelSchedule {
         return java.util.Objects.hash(this.id);
     }
 }
-

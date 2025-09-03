@@ -320,60 +320,54 @@ public class MyTourService {
 
     //여행 스케줄 수정
     @Transactional
-    public TravelScheduleDTO updateScheduleAndReturnTour(Long id, ScheduleCreateRequest request) {
-        // 1. 엔티티 조회
-        TravelSchedule schedule = travelScheduleRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("스케줄이 존재하지 않습니다. ID: " + id));
-        MyTour travel = schedule.getTravel();
+    public MyTourDetailResponse updateScheduleAndReturnTour(Long scheduleId, ScheduleCreateRequest request) {
+        TravelSchedule schedule = travelScheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new IllegalArgumentException("해당 스케줄을 찾을 수 없습니다. id=" + scheduleId));
 
-        // 2. --- 👇 핵심 날짜 처리 로직 (create 로직과 동일) ---
-        String dateString = request.getDate();
-
-        if (travel.getPeriodType() == 1) { // 날짜 지정 여행
-            schedule.setDate(LocalDate.parse(dateString));
-            schedule.setRelativeDay(null);
-        } else { // 기간 지정 여행
-            schedule.setRelativeDay(dateString);
-            schedule.setDate(null);
-        }
-        // --- 👆 ---
-
-        // 3. 날짜를 제외한 나머지 필드 업데이트
+        // 기존 schedule 객체 자체를 수정
         schedule.update(request);
 
-        // 4. @Transactional에 의해 자동 저장됨
+        MyTour myTour = schedule.getTravel();
+        myTour.getSchedules().size(); // Lazy 초기화
 
-        return new TravelScheduleDTO(schedule);
+        return new MyTourDetailResponse(myTour); // 기존 컬렉션 그대로 DTO 변환
     }
 
     //여행 일정 수정
-    @Transactional
+        @Transactional
     public MyTourDetailResponse updateTour(Long id, MyTourCreatedRequest updateRequest) {
-        // 1. DB에서 기존 MyTour 엔티티를 찾아옵니다. (영속성 컨텍스트에 의해 관리 시작)
         MyTour myTour = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("수정할 여행이 존재하지 않습니다. ID: " + id));
 
-        // 2. 제목, 기간 등 간단한 필드를 업데이트합니다.
-        myTour.setTitle(updateRequest.getTitle());
-        myTour.setPeriodType(updateRequest.getPeriodType());
-        if (updateRequest.getPeriodType() == 1) { // 날짜 기반
-            myTour.setStartDate(updateRequest.getStartDate());
-            myTour.setEndDate(updateRequest.getEndDate());
-            myTour.setNightCount(null);
-            myTour.setDayCount(null);
-        } else { // 기간 기반
-            myTour.setNightCount(updateRequest.getNightCount());
-            myTour.setDayCount(updateRequest.getDayCount());
-            myTour.setStartDate(null);
-            myTour.setEndDate(null);
+        // 기존 스케줄 목록을 안전하게 보관합니다.
+        List<TravelSchedule> originalSchedules = new ArrayList<>(myTour.getSchedules());
+
+        // 날짜 기반 여행이고, 시작일이 변경되었는지 확인하고 스케줄 날짜를 조정합니다.
+        if (myTour.getPeriodType() == 1 && updateRequest.getStartDate() != null && !myTour.getStartDate().equals(updateRequest.getStartDate())) {
+            LocalDate oldStartDate = myTour.getStartDate();
+            LocalDate newStartDate = updateRequest.getStartDate();
+            long daysToAdd = java.time.temporal.ChronoUnit.DAYS.between(oldStartDate, newStartDate);
+
+            for (TravelSchedule schedule : originalSchedules) {
+                if (schedule.getDate() != null) {
+                    schedule.setDate(schedule.getDate().plusDays(daysToAdd));
+                }
+            }
         }
 
-        // 3. Region 및 Sigungu 목록을 '비교 후 처리' 방식으로 업데이트합니다.
-        updateRegions(myTour, updateRequest.getRegions());
+        // 여행의 제목, 기간 등 기본 정보를 업데이트합니다.
+        myTour.setTitle(updateRequest.getTitle());
+        myTour.setPeriodType(updateRequest.getPeriodType());
+        myTour.setStartDate(updateRequest.getStartDate());
+        myTour.setEndDate(updateRequest.getEndDate());
+        myTour.setNightCount(updateRequest.getNightCount());
+        myTour.setDayCount(updateRequest.getDayCount());
 
-        // 4. 스케줄 초기화 (Lazy Loading 문제 방지)
-        myTour.getSchedules().size();
-        // @Transactional 어노테이션 덕분에 메소드가 끝날 때 변경된 myTour이 자동으로 DB에 저장(update)됩니다.
+        // JPA가 기존 스케줄을 고아 객체로 인식하지 않도록, 스케줄 목록을 명시적으로 다시 설정합니다.
+        myTour.getSchedules().clear();
+        myTour.getSchedules().addAll(originalSchedules);
+
+        // 변경된 내용은 @Transactional에 의해 트랜잭션 커밋 시점에 자동으로 DB에 반영됩니다.
         return new MyTourDetailResponse(myTour);
     }
 

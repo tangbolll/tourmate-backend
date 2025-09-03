@@ -1,5 +1,6 @@
 package Tourmate.accompany.dto;
 
+import jakarta.persistence.Column;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -8,7 +9,11 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class ScheduleCreateRequest {
-    private String date;
+
+    private LocalDate date;
+
+    // duration을 위한 필드
+    private String dayDescription;
 
     private String timeSlot; //HH:mm ~ HH:mm
 
