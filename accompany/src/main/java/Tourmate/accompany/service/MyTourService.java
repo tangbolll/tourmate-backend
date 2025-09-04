@@ -533,7 +533,17 @@ public class MyTourService {
                 .orElseThrow(() -> new IllegalArgumentException("유저가 존재하지 않습니다."));
         List<MyTour> myTours = myTourRepository.findByOwner(user);
         return myTours.stream()
-                .map(tour -> new MyTourBriefResponse(tour.getId(), tour.getTitle(), tour.getStartDate(), tour.getEndDate()))
+                .map(tour -> {
+                    // Fetch participants for each tour
+                    // Ensure participants are loaded (might be lazy-loaded)
+                    tour.getParticipants().size(); // Force initialization if lazy-loaded
+
+                    List<UserResponse> members = tour.getParticipants().stream()
+                            .map(UserResponse::new) // Convert User to UserResponse
+                            .collect(Collectors.toList());
+
+                    return new MyTourBriefResponse(tour.getId(), tour.getTitle(), tour.getStartDate(), tour.getEndDate(), members);
+                })
                 .collect(Collectors.toList());
     }
 }
