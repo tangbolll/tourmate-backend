@@ -22,6 +22,7 @@ public class PostcardSimpleResponse {
     private LocalDate startDate; // 여행 시작일 추가
     
     private Long postcardTypeId;
+    private String profileImage; // Added
 
     // 기존 생성자 수정
     public PostcardSimpleResponse(Postcard postcard) {
@@ -37,6 +38,7 @@ public class PostcardSimpleResponse {
         this.startDate = postcard.getStartDate(); // 여행 시작일
         this.scrappedAt = null;
         this.postcardTypeId = postcard.getPostcardType();
+        this.profileImage = postcard.getUser().getProfileImage(); // Added
     }
 
     // PostcardScrap을 받는 생성자 수정
@@ -54,6 +56,7 @@ public class PostcardSimpleResponse {
         this.startDate = postcard.getStartDate(); // 여행 시작일
         this.scrappedAt = postcardScrap.getCreatedAt(); // 스크랩 시간
         this.postcardTypeId = postcard.getPostcardType();
+        this.profileImage = postcard.getUser().getProfileImage(); // Added
     }
 
     // getter 메소드들도 추가
@@ -77,5 +80,10 @@ public class PostcardSimpleResponse {
     // ✅ 추가된 필드에 대한 getter
     public Long getPostcardTypeId() {
         return this.postcardTypeId;
+    }
+
+    // Add getter for profileImage
+    public String getProfileImage() {
+        return profileImage;
     }
 }

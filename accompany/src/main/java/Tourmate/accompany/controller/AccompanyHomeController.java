@@ -406,6 +406,7 @@ public class AccompanyHomeController {
                         data.put("gender", participant.getGender()); // Add gender
                         data.put("age", participant.getAge());       // Add age
                         data.put("tags", participant.getTags());     // Add tags
+                        data.put("profileImage", participant.getProfileImage()); // Added
                         data.put("isHost", participant.getUserId().equals(accompanyInfo.getUserId()));
                         return data;
                     })

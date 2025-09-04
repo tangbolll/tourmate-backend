@@ -23,8 +23,8 @@ public interface AccompanyStatusRepository extends JpaRepository<AccompanyStatus
     List<AccompanyStatus> findByAccompany_IdAndAccompany_Host_UserIdAndWatchedFalse(Long accompanyId, Long hostId);
     List<AccompanyStatus> findByAccompanyIdAndStatus(Long accompanyId, ApplicationStatus status);
 
-    @Query("SELECT as FROM AccompanyStatus as JOIN FETCH as.user u LEFT JOIN FETCH u.tags WHERE as.accompany.id = :accompanyId AND as.status = :status")
-    List<AccompanyStatus> findByAccompanyIdAndStatusWithUserAndTags(@Param("accompanyId") Long accompanyId, @Param("status") ApplicationStatus status);
+    @Query("SELECT DISTINCT as, u.profileImage FROM AccompanyStatus as JOIN FETCH as.user u WHERE as.accompany.id = :accompanyId AND as.status = :status")
+    List<Object[]> findByAccompanyIdAndStatusWithUserAndTags(@Param("accompanyId") Long accompanyId, @Param("status") ApplicationStatus status);
 
     @Query("SELECT as FROM AccompanyStatus as JOIN FETCH as.accompany WHERE as.user.userId = :userId")
     List<AccompanyStatus> findByUser_UserIdWithAccompany(@Param("userId") Long userId);

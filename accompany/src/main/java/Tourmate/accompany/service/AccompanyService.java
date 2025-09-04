@@ -575,6 +575,8 @@ public List<AccompanySummaryDto> getAllAccompanySummaries() {
     }
     // 동행 신청
     public AccompanyStatus applyForAccompany(Long accompanyId, Long userId) {
+        log.info("Applying for accompany: accompanyId={}, userId={}", accompanyId, userId); // Added log
+
         Accompany accompany = accompanyRepository.findByIdWithDetails(accompanyId)
                 .orElseThrow(() -> new IllegalArgumentException("Accompany not found"));
         User user = userRepository.findById(userId)
@@ -592,12 +594,14 @@ public List<AccompanySummaryDto> getAllAccompanySummaries() {
             
             // 🔥 CANCELLED가 아닌 경우만 "이미 신청함" 에러
             if (currentStatus != AccompanyStatus.ApplicationStatus.CANCELLED) {
+                log.warn("User {} has already applied for accompany {} with status {}", userId, accompanyId, currentStatus); // Added log
                 throw new IllegalStateException("User has already applied for this accompany.");
             }
             
             // 🔥 CANCELLED인 경우: 기존 레코드를 PENDING으로 변경
             existingApplication.get().setStatus(AccompanyStatus.ApplicationStatus.PENDING);
             existingApplication.get().setAppliedAt(LocalDateTime.now());
+            log.info("Reactivating cancelled application for accompanyId={}, userId={}", accompanyId, userId); // Added log
             return accompanyStatusRepository.save(existingApplication.get());
         }
 
@@ -608,6 +612,7 @@ public List<AccompanySummaryDto> getAllAccompanySummaries() {
         application.setStatus(AccompanyStatus.ApplicationStatus.PENDING);
         application.setAppliedAt(LocalDateTime.now());
 
+        log.info("Creating new application for accompanyId={}, userId={}", accompanyId, userId); // Added log
         return accompanyStatusRepository.save(application);
     }
     // 동행 신청 취소
@@ -839,11 +844,15 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
      * 기존 AccompanyStatusRepository 활용
      */
     public List<UserResponse> getApplicantsByAccompanyId(Long accompanyId) {
-        List<AccompanyStatus> pendingApplications = accompanyStatusRepository.findByAccompanyIdAndStatusWithUserAndTags(accompanyId, ApplicationStatus.PENDING);
+        List<Object[]> pendingApplicationsData = accompanyStatusRepository.findByAccompanyIdAndStatusWithUserAndTags(accompanyId, ApplicationStatus.PENDING);
 
-        return pendingApplications.stream()
-                .map(AccompanyStatus::getUser)
-                .map(UserResponse::new)
+        return pendingApplicationsData.stream()
+                .map(data -> {
+                    AccompanyStatus status = (AccompanyStatus) data[0];
+                    String profileImage = (String) data[1]; // Get profileImage from Object[]
+                    User user = status.getUser();
+                    return new UserResponse(user.getUserId(), user.getNickname(), user.getGender(), user.getAge(), user.getTags(), profileImage);
+                })
                 .collect(Collectors.toList());
     }
 
@@ -866,11 +875,15 @@ public boolean canUserAccessChat(Long accompanyId, Long userId) {
         }
 
         // Use the method that fetches user and tags for accepted applications
-        List<AccompanyStatus> acceptedApplications = accompanyStatusRepository.findByAccompanyIdAndStatusWithUserAndTags(accompanyId, ApplicationStatus.ACCEPTED);
+        List<Object[]> acceptedApplicationsData = accompanyStatusRepository.findByAccompanyIdAndStatusWithUserAndTags(accompanyId, ApplicationStatus.ACCEPTED);
 
-        List<UserResponse> acceptedUsers = acceptedApplications.stream()
-                .map(AccompanyStatus::getUser)
-                .map(UserResponse::new)
+        List<UserResponse> acceptedUsers = acceptedApplicationsData.stream()
+                .map(data -> {
+                    AccompanyStatus status = (AccompanyStatus) data[0];
+                    String profileImage = (String) data[1]; // Get profileImage from Object[]
+                    User user = status.getUser();
+                    return new UserResponse(user.getUserId(), user.getNickname(), user.getGender(), user.getAge(), user.getTags(), profileImage);
+                })
                 .collect(Collectors.toList());
 
         participants.addAll(acceptedUsers);
