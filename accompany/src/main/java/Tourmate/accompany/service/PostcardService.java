@@ -232,8 +232,7 @@ public class PostcardService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("해당 유저가 없습니다."));
 
-        // 👇 기존 코드를 아래 코드로 변경
-        List<Postcard> favoritePostcards = postcardRepository.findByUserAndIsFavoriteTrueAndPublicScope(user, 1);
+        List<Postcard> favoritePostcards = postcardRepository.findByUserAndPublicScope(user, 1);
 
         return favoritePostcards.stream()
                 .map(PostcardSimpleResponse::new)

@@ -24,7 +24,7 @@ public interface PostcardRepository extends JpaRepository<Postcard, Long> {
 
     // ✅ 새로 추가할 메소드
     // "유저가 즐겨찾기했고, publicScope가 특정 값인 엽서들을 찾아줘"
-    List<Postcard> findByUserAndIsFavoriteTrueAndPublicScope(User user, int publicScope);
+    List<Postcard> findByUserAndPublicScope(User user, Integer publicScope);
 
 
 }

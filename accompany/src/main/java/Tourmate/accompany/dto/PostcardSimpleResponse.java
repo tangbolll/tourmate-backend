@@ -20,7 +20,7 @@ public class PostcardSimpleResponse {
     private String location;
     private LocalDateTime scrappedAt; // 스크랩한 날짜 추가
     private LocalDate startDate; // 여행 시작일 추가
-    
+    private int publicScope;
     private Long postcardTypeId;
     private String profileImage; // Added
 
@@ -38,6 +38,7 @@ public class PostcardSimpleResponse {
         this.startDate = postcard.getStartDate(); // 여행 시작일
         this.scrappedAt = null;
         this.postcardTypeId = postcard.getPostcardType();
+        this.publicScope = postcard.getPublicScope();
         this.profileImage = postcard.getUser().getProfileImage(); // Added
     }
 
@@ -56,6 +57,8 @@ public class PostcardSimpleResponse {
         this.startDate = postcard.getStartDate(); // 여행 시작일
         this.scrappedAt = postcardScrap.getCreatedAt(); // 스크랩 시간
         this.postcardTypeId = postcard.getPostcardType();
+        this.publicScope = postcard.getPublicScope();
+
         this.profileImage = postcard.getUser().getProfileImage(); // Added
     }
 

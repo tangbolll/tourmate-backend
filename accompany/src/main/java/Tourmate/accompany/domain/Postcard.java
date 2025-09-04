@@ -9,6 +9,8 @@ import jakarta.persistence.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Getter
@@ -49,6 +51,13 @@ public class Postcard {
 
     private int reportCount=0;
     private boolean isBlocked = false;
+
+    @OneToMany(mappedBy = "postcard", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PostcardLike> likes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "postcard", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PostcardScrap> scraps = new ArrayList<>();
+
 
     // 팩토리 메서드
     public static Postcard createPostcard(User user, PostcardFolder folder, String content, String imageUrl, Long postcardType) {
