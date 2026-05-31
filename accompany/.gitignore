@@ -36,3 +36,13 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### OS ###
+.DS_Store
+
+### Uploads ###
+uploads/
+
+### Environment ###
+.env
+*.env

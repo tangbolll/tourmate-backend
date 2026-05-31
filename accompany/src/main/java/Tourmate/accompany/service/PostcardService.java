@@ -274,7 +274,6 @@ public class PostcardService {
         Postcard postcard = postcardRepository.findById(postcardId)
                 .orElseThrow(() -> new IllegalArgumentException("해당 엽서가 없습니다."));
         // 실제 신고 처리 로직 (예: 신고 테이블에 저장, 관리자에게 알림 등)
-        System.out.println("엽서 신고 접수: Postcard ID = " + postcardId + ", Reason = " + reason);
         // TODO: 신고 내용을 데이터베이스에 저장하거나 관리자에게 알림을 보내는 로직 추가
     }
 

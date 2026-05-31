@@ -75,9 +75,7 @@ public class MyTourService {
             String uriString = baseUrl + "?" + queryBuilder.toString();
             URI uri = URI.create(uriString);
 
-            System.out.println("Calling API URL: " + uri);
-
-            // 🔹 RestTemplate.execute()로 호출
+            // RestTemplate.execute()로 호출
             return restTemplate.execute(
                     uri,
                     HttpMethod.GET,
@@ -169,16 +167,11 @@ public class MyTourService {
 
         List<MyTour> tours = myTourRepository.findToursByOwnerOrParticipant(user);
 
-        // userId로 직접 조회하도록 변경
-        System.out.println("즐겨찾기 데이터 조회 - userId: " + userId);
-
         Set<Long> favoriteTourIds = myTourFavoriteRepository.findFavoriteTourIdsByUserId(userId);
-        System.out.println("조회된 즐겨찾기 투어 ID들: " + favoriteTourIds);
 
         return tours.stream()
                 .map(tour -> {
                     boolean isFavorite = favoriteTourIds.contains(tour.getId());
-                    System.out.println("투어 " + tour.getId() + " 즐겨찾기 상태: " + isFavorite);
                     return new MyTourDetailDto(tour, isFavorite);
                 })
                 .collect(Collectors.toList());
@@ -371,7 +364,6 @@ public class MyTourService {
                     schedule.setDate(schedule.getDate().plusDays(daysToAdd));
                 }
             }
-            originalSchedules.forEach(s -> System.out.println("  Schedule ID: " + s.getId() + ", NEW Date: " + s.getDate() + ", DayDesc: " + s.getDayDescription() + ", Title: " + s.getTitle()));
         }
 
         // 여행의 제목, 기간 등 기본 정보를 업데이트합니다。
@@ -427,7 +419,6 @@ public class MyTourService {
 
         // --- 4. 삭제 목록에 있는 스케줄을 DB에서 실제로 삭제합니다. ---
         if (!schedulesToDelete.isEmpty()) {
-            System.out.println("Deleting " + schedulesToDelete.size() + " out-of-bounds schedules.");
             travelScheduleRepository.deleteAll(schedulesToDelete);
         }
 
@@ -440,7 +431,6 @@ public class MyTourService {
                 String restoredDayDesc = originalDayDescriptions.get(keptSchedule.getId());
                 if (restoredDayDesc != null) {
                     keptSchedule.setDayDescription(restoredDayDesc);
-                    System.out.println("Restored dayDescription for schedule ID: " + keptSchedule.getId() + " to " + restoredDayDesc);
                 }
             }
         }
@@ -521,9 +511,7 @@ public class MyTourService {
     public void deleteTour(Long id) {
         MyTour target = myTourRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("투어가 존재하지 않습니다."));
-        System.out.println("Attempting to delete tour with ID: " + id);
         myTourRepository.delete(target);
-        System.out.println("Successfully attempted to delete tour with ID: " + id);
     }
 
     // 간략 정보 조회 (User 찾는 로직 추가)

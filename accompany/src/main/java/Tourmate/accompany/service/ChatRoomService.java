@@ -53,13 +53,11 @@ public class ChatRoomService {
 
         // 2. 기존 채팅방이 있다면 즉시 반환합니다. (가장 빠른 경로)
         if (accompany.getChatRoom() != null) {
-            System.out.println("✅ 기존 채팅방 즉시 반환: roomId=" + accompany.getChatRoom().getId());
             return new ChatRoomResponse(accompany.getChatRoom());
         }
 
         // 3. 채팅방 생성을 시도합니다. 동시성 문제를 고려하여 try-catch로 감쌉니다.
         try {
-            System.out.println("📝 새 채팅방 생성 시작: accompanyId=" + accompanyId);
 
             // 3-1. 새 ChatRoom 객체를 생성하고 기본 정보를 설정합니다.
             ChatRoom newChatRoom = new ChatRoom();
@@ -79,18 +77,14 @@ public class ChatRoomService {
 
                 savedChatRoom.addUser(managedUser); // addUser 안에서 양방향 처리
             }
-            System.out.println("참가자 수: " + savedChatRoom.getUsers().size());
-
             chatRoomRepository.save(savedChatRoom);
             chatRoomRepository.flush();
 
-            System.out.println("🎉 새 채팅방 생성 완료: roomId=" + savedChatRoom.getId());
             return new ChatRoomResponse(savedChatRoom);
 
         } catch (DataIntegrityViolationException e) {
             // 4. 거의 동시에 다른 요청이 채팅방을 먼저 생성한 경우 (Unique Constraint 위반)
             // DB에서 다시 동행 정보를 조회하여 이미 생성된 채팅방을 안전하게 반환합니다.
-            System.out.println("🔄 동시 생성 감지, 재조회: accompanyId=" + accompanyId);
             Accompany updatedAccompany = accompanyRepository.findById(accompanyId).get(); // .get()으로 처리, 이미 검증됨
             return new ChatRoomResponse(updatedAccompany.getChatRoom());
         }
@@ -111,15 +105,12 @@ public class ChatRoomService {
     @Transactional
     public ChatRoomResponse createChatRoomForAccompany(Long accompanyId) {
         try {
-            System.out.println("새 채팅방 생성 시작: accompanyId=" + accompanyId);
-            
             // 1. 동행 정보 가져오기
             Accompany accompany = accompanyRepository.findById(accompanyId)
                     .orElseThrow(() -> new IllegalArgumentException("동행이 존재하지 않습니다: " + accompanyId));
 
             // 2. 이미 채팅방이 있는지 다시 확인 (동시성 방지)
             if (accompany.getChatRoom() != null) {
-                System.out.println("✅ 이미 채팅방이 존재함: roomId=" + accompany.getChatRoom().getId());
                 return new ChatRoomResponse(accompany.getChatRoom());
             }
 
@@ -137,12 +128,9 @@ public class ChatRoomService {
             accompany.setChatRoom(savedChatRoom);
             accompanyRepository.save(accompany);
 
-            System.out.println("✅ 새 채팅방 생성 완료: roomId=" + savedChatRoom.getId());
-
             return new ChatRoomResponse(savedChatRoom);
 
         } catch (Exception e) {
-            System.err.println("❌ 채팅방 생성 실패: " + e.getMessage());
             throw new RuntimeException("채팅방 생성에 실패했습니다: " + e.getMessage(), e);
         }
     }

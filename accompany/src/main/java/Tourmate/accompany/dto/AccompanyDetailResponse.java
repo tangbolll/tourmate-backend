@@ -63,7 +63,6 @@ public class AccompanyDetailResponse {
                 this.nickname = accompany.getHost().getNickname();
             } else {
                 this.userId = null;
-                System.out.println("⚠️ Host가 null인 동행: ID=" + accompany.getId());
             }
 
             this.title = accompany.getTitle();
@@ -119,7 +118,6 @@ public class AccompanyDetailResponse {
             this.userApplicationStatus = null;
 
         } catch (Exception e) {
-            System.err.println("❌ AccompanyDetailResponse 생성 중 오류: " + e.getMessage());
             throw e;
         }
     }

@@ -103,14 +103,6 @@ public List<AccompanySummaryDto> getAllAccompanySummaries() {
         .filter(accompany -> accompany.getRecEndDate() != null && !accompany.getRecEndDate().isBefore(today))
         .filter(accompany -> accompany.getStatus() == Accompany.AccompanyStatus.RECRUITING)
         .map(accompany -> {
-            // 🔍 디버깅 로그 추가
-            System.out.println("Accompany ID: " + accompany.getId());
-            System.out.println("Gender: " + accompany.getGender());
-            System.out.println("Category: " + accompany.getCategory());
-            System.out.println("AgeGroup: " + accompany.getAgeGroup());
-            System.out.println("Tag: " + accompany.getTag());
-            System.out.println("---");
-            
             return new AccompanySummaryDto(
                 accompany.getId(),
                 accompany.getTitle(),
@@ -236,12 +228,6 @@ public List<AccompanySummaryDto> getAllAccompanySummaries() {
                     // De-duplicate imageUrls using LinkedHashSet to preserve order
                     List<String> distinctImageUrls = new ArrayList<>(new LinkedHashSet<>(accompany.getImageUrls()));
                     accompany.setImageUrls(distinctImageUrls); // Update the entity's list with distinct URLs
-
-                    // 이미지 로그 (now should show distinct URLs)
-                    System.out.println("Image URLs size (after de-duplication): " + (accompany.getImageUrls() != null ? accompany.getImageUrls().size() : "null"));
-                    if (accompany.getImageUrls() != null) {
-                        accompany.getImageUrls().forEach(url -> System.out.println("Image URL (after de-duplication): " + url));
-                    }
 
                     // 조회수 증가
                     accompany.incrementViews();
@@ -510,29 +496,22 @@ public List<AccompanySummaryDto> getAllAccompanySummaries() {
     // 사용자 신청 상태 조회
     public String getUserApplicationStatus(Long accompanyId, Long userId) {
     try {
-        System.out.println("🔍 DB에서 실제 상태 조회: accompanyId=" + accompanyId + ", userId=" + userId);
-        
         Accompany accompany = accompanyRepository.findById(accompanyId).orElse(null);
         User user = userRepository.findById(userId).orElse(null);
-        
+
         if (accompany == null || user == null) {
             return null;
         }
-        
+
         Optional<AccompanyStatus> application = accompanyStatusRepository
                 .findByAccompanyAndUser(accompany, user);
-        
+
         if (application.isPresent()) {
-            String status = application.get().getStatus().toString();
-            System.out.println("✅ DB에서 찾은 상태: " + status);
-            return status;
+            return application.get().getStatus().toString();
         } else {
-            System.out.println("❌ DB에서 상태 없음");
             return null;
         }
     } catch (Exception e) {
-        System.err.println("사용자 신청 상태 조회 중 오류: " + e.getMessage());
-        e.printStackTrace();
         return null;
     }
 }       

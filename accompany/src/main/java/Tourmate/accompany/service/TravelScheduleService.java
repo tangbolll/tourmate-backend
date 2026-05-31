@@ -86,10 +86,6 @@ public class TravelScheduleService {
      * 🔹 엔티티 필드 업데이트 로직
      */
     private void applyUpdates(TravelSchedule s, ScheduleCreateRequest dto) {
-        System.out.println("--- DEBUG: applyUpdates START ---");
-        System.out.println("DTO DayDescription: " + dto.getDayDescription());
-        System.out.println("DTO Date: " + dto.getDate());
-
         // [중요] date와 dayDescription의 관계를 명확히 처리
         if (dto.getDate() != null) {
             s.setDate(dto.getDate());
@@ -106,10 +102,6 @@ public class TravelScheduleService {
         s.setLatitude(dto.getLatitude());
         s.setLongitude(dto.getLongitude());
         s.setMemo(dto.getMemo());
-
-        System.out.println("TravelSchedule DayDescription (after update): " + s.getDayDescription());
-        System.out.println("TravelSchedule Date (after update): " + s.getDate());
-        System.out.println("--- DEBUG: applyUpdates END ---");
     }
 
 

@@ -55,12 +55,7 @@ public class AccompanyHomeController {
     // 동행 홈
     @GetMapping("/home")
     public List<AccompanySummaryDto> getHomeData(@RequestParam Long id) { // Changed return type
-        System.out.println("프론트엔드에서 요청이 들어왔습니다. (AccompanySummaryDto)");
-
-        // Call a new service method to get AccompanySummaryDto list
-        List<AccompanySummaryDto> feedSummaries = accompanyService.getAllAccompanySummaries(); // New service method
-
-        System.out.println("요청 처리 완료 (AccompanySummaryDto)");
+        List<AccompanySummaryDto> feedSummaries = accompanyService.getAllAccompanySummaries();
         return feedSummaries;
     }
 
@@ -105,9 +100,6 @@ public class AccompanyHomeController {
     // }
     @GetMapping("/my/{userId}")
     public List<AccompanyDetailResponse> getMyCreatedAccompanies(@PathVariable Long userId) {
-        System.out.println("프론트엔드에서 내가 만든 동행 요청이 들어왔습니다. User ID: " + userId);
-
-        // 🔥 최신순 정렬 추가
         List<AccompanyDetailResponse> myAccompanies = accompanyService.findMyCreatedAccompanies(userId)
                 .stream()
                 .sorted((a, b) -> {
@@ -118,7 +110,6 @@ public class AccompanyHomeController {
                 })
                 .collect(Collectors.toList());
 
-        System.out.println("내가 만든 동행 요청 처리 완료 (최신순 정렬)");
         return myAccompanies;
     }
 
@@ -147,17 +138,14 @@ public class AccompanyHomeController {
                 if (userApplication != null) {
                     // DTO 필드 확인 후 세팅
                     response.setUserApplicationStatus(userApplication.getUserApplicationStatus());
-                    System.out.println(" my-applications 방식으로 찾은 상태: " + userApplication.getUserApplicationStatus());
                 } else {
                     response.setUserApplicationStatus(null);
-                    System.out.println(" 신청 내역 없음");
                 }
             }
 
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
@@ -421,7 +409,6 @@ public class AccompanyHomeController {
             return ResponseEntity.ok(response);
 
         } catch (Exception e) {
-            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "동행 관리 데이터 조회 중 오류 발생: " + e.getMessage()));
         }

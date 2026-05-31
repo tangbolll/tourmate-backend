@@ -41,7 +41,6 @@ public class TravelScheduleController {
     //여행스케줄 상세
     @GetMapping("/{id}")
     public Optional<TravelSchedule> getTravelScheduleDetail(@PathVariable Long id){
-        System.out.println("상세 스케줄 요청 (쿼리): " + id);
         return travelScheduleService.getScheduleById(id);
     }
 

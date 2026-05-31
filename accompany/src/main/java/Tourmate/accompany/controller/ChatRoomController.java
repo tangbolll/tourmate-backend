@@ -33,18 +33,13 @@ public class ChatRoomController {
     @GetMapping("/{postId}/chatroom")
     public ResponseEntity<ChatRoomResponse> getChatRoom(@PathVariable("postId") Long accompanyId) {
         try {
-            System.out.println("채팅방 조회/생성 요청: accompanyId=" + accompanyId);
-            
-            // 🔧 새로운 통합 메서드 사용
             ChatRoomResponse chatRoom = chatRoomService.getOrCreateChatRoomByAccompanyId(accompanyId);
             return ResponseEntity.ok(chatRoom);
-            
+
         } catch (IllegalArgumentException e) {
-            System.err.println("❌ 잘못된 요청: " + e.getMessage());
             return ResponseEntity.badRequest().build();
-            
+
         } catch (Exception e) {
-            System.err.println("❌ 서버 오류: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
@@ -53,17 +48,13 @@ public class ChatRoomController {
     @GetMapping("/chatroom/{chatRoomId}")
     public ResponseEntity<ChatRoomResponse> getChatRoomById(@PathVariable Long chatRoomId) {
         try {
-            System.out.println("채팅방 직접 조회 요청: chatRoomId=" + chatRoomId);
-            
             ChatRoomResponse chatRoom = chatRoomService.getChatRoomById(chatRoomId);
             return ResponseEntity.ok(chatRoom);
-            
+
         } catch (IllegalArgumentException e) {
-            System.err.println("❌ 잘못된 요청: " + e.getMessage());
             return ResponseEntity.badRequest().build();
-            
+
         } catch (Exception e) {
-            System.err.println("❌ 서버 오류: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

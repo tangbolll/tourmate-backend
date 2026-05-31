@@ -32,7 +32,6 @@ public class AuthService {
 
     public User register(RegisterRequest request) {
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            System.out.println("오류: 이메일 '" + request.getEmail() + "'은(는) 이미 사용 중입니다.");
             throw new IllegalArgumentException("Email already in use.");
         }
         
@@ -63,44 +62,20 @@ public class AuthService {
     }
 
     public boolean isEmailTaken(String email) {
-        System.out.println("이메일 중복 확인 요청: " + email);
-        try {
-            boolean isTaken = userRepository.findByEmail(email).isPresent();
-            System.out.println("이메일 '" + email + "' 중복 확인 결과: " + (isTaken ? "사용 중" : "사용 가능"));
-            return isTaken;
-        } catch (Exception e) {
-            System.out.println("이메일 중복 확인 중 예상치 못한 오류 발생: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
-        }
+        return userRepository.findByEmail(email).isPresent();
     }
 
     public JwtResponse login(LoginRequest request) {
-        System.out.println("사용자 로그인 시도: " + request.getEmail());
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+        );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
 
-        try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
-            );
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+        String token = jwtTokenProvider.createToken(authentication.getName());
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new IllegalArgumentException("User not found after authentication."));
 
-            String token = jwtTokenProvider.createToken(authentication.getName());
-            User user = userRepository.findByEmail(request.getEmail())
-                    .orElseThrow(() -> {
-                        System.out.println("오류: 인증 성공 후 사용자 저장소에서 이메일 " + request.getEmail() + "을(를) 찾을 수 없습니다.");
-                        return new IllegalArgumentException("User not found after authentication.");
-                    });
-
-            System.out.println("사용자 " + request.getEmail() + " 로그인 성공.");
-            return new JwtResponse(token, user.getUserId());
-        } catch (org.springframework.security.core.AuthenticationException e) {
-            System.out.println("사용자 " + request.getEmail() + " 인증 실패: " + e.getMessage());
-            throw e;
-        } catch (Exception e) {
-            System.out.println("사용자 " + request.getEmail() + " 로그인 중 예상치 못한 오류 발생: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
-        }
+        return new JwtResponse(token, user.getUserId());
     }
 
     public String resetPasswordNoEmail(String email) {
@@ -117,10 +92,7 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user); // Save the updated user
 
-        // Log for debugging (remove in production)
-        System.out.println("비밀번호 재설정 (이메일 전송 없음) - 이메일: " + email + ", 새 비밀번호: " + newPassword);
-
-        return newPassword; // Return the plain-text password
+        return newPassword;
     }
 
     public void changePassword(Long userId, String currentPassword, String newPassword) {
@@ -133,7 +105,5 @@ public class AuthService {
 
         user.setPassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
-
-        System.out.println("비밀번호 변경 성공 - 사용자 ID: " + userId);
     }
 }

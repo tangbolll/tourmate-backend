@@ -42,10 +42,6 @@ public class CommentService {
 
         boolean isHostComment = accompany.getHost().getUserId().equals(author.getUserId());
 
-        System.out.println("DEBUG: Accompany Host ID: " + accompany.getHost().getUserId());
-        System.out.println("DEBUG: Comment Author ID: " + author.getUserId());
-        System.out.println("DEBUG: isHostComment: " + isHostComment);
-
         Comment comment = Comment.builder()
                 .content(request.getContent())
                 .author(author)

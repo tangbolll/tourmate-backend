@@ -7,9 +7,11 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenAiConfig {
 
+    @org.springframework.beans.factory.annotation.Value("${OPENAI_API_KEY:}")
+    private String apiKey;
+
     @Bean
     public OpenAiService openAiService() {
-        String apiKey = "REDACTED_OPENAI_API_KEY"; // OpenAI API 키
         return new OpenAiService(apiKey);
     }
 }

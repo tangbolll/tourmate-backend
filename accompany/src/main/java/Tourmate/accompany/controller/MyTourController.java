@@ -76,7 +76,6 @@ public class MyTourController {
     //여행일정 상세
     @GetMapping("/{id}")
     public MyTourDetailResponse getMyTourDetail(@PathVariable Long id){
-        System.out.println("상세 여행 요청 (쿼리): " + id);
         return myTourService.getTourDetail(id);
     }
 

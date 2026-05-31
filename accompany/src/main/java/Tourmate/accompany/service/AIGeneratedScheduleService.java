@@ -86,12 +86,10 @@ public class AIGeneratedScheduleService {
                     base.setStayDuration(ai.getStayDuration());
                     result.add(base);
                 } else {
-                    System.err.println("⚠️ 매칭 실패: ID '" + ai.getAttractionId() + "'에 해당하는 관광지를 찾을 수 없습니다.");
                 }
             }
             return result;
         } catch (Exception e) {
-            System.err.println("❌ AI 응답 처리 실패: " + e.getMessage());
             return aiRequest.getAttractionList().stream()
                     .map(AIGeneratedScheduleResponse::fromAttraction)
                     .collect(Collectors.toList());
